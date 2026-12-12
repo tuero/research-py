@@ -1,0 +1,39 @@
+# Build the documentation site and publish it to GitHub Pages on every push to main.
+#
+# One-time setup on GitHub: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# See docs/development/docs.md.
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Also allow a manual run from the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# If two pushes land close together, let the earlier deployment finish rather than cancel it
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      # Only the `docs` dependency group: the site does not need Torch or the package itself.
+      # --strict fails the build on warnings such as broken links
+      - run: uv run --locked --only-group docs zensical build --clean --strict
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deployment
