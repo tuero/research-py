@@ -1,0 +1,25 @@
+# A seconds-long end-to-end run on the environment's built-in example board. It checks the
+# wiring (search -> learn -> checkpoint -> test), not learning. Try other pieces with overrides:
+#   research bootstrap-train configs/bootstrap/smoke.yaml env.name=boulderdash workers.backend=process
+base: base.yaml
+output_dir: runs/smoke
+
+data: {train: null, test: null, num_train: 4, num_validate: 2}
+
+search:
+  name: levin
+  evaluation_batch_size: 2
+  policy_mix_epsilon: 0.1
+  pruning_policy: dominance
+
+model:
+  name: conv_net
+  heads: [policy, value]
+  body: {channels: 4, blocks: 1}
+  policy_head: {channels: 1, hidden_layers: [8]}
+  value_head: {channels: 1, hidden_layers: [8]}
+
+learner: {epochs: 2, batch_size: 2}
+workers: {count: 2, backend: thread}
+bootstrap: {max_rounds: 2, training_batch_size: 2, initial_budget: 10, maximum_budget: 10, budget_policy: fixed, validation_solved_ratio: 1.0, extra_rounds_after_validation: 1, checkpoint_interval: 0}
+test: {max_rounds: 2, initial_budget: 10, maximum_budget: 100}

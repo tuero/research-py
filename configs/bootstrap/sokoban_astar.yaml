@@ -1,0 +1,19 @@
+# Weighted A* on Sokoban with a learned cost-to-go heuristic.
+base: base.yaml
+output_dir: runs/sokoban-astar
+
+search:
+  name: astar
+  evaluation_batch_size: 32
+  heuristic_weight: 1.0
+  pruning_policy: cost_dominance
+  batching_policy: threshold
+
+model:
+  name: conv_net
+  heads: [value]
+  body: {channels: 32, blocks: 4, batch_norm: false}
+  value_head: {channels: 2, hidden_layers: [128]}
+
+learner:
+  scale_loss_by_expansions: false

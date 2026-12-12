@@ -1,0 +1,16 @@
+# Levin tree search on Sokoban, guided by a learned policy.
+base: base.yaml
+output_dir: runs/sokoban-levin
+
+search:
+  name: levin
+  evaluation_batch_size: 32
+  policy_mix_epsilon: 0.01
+  pruning_policy: lazy
+  goal_check: generated
+
+model:
+  name: conv_net
+  heads: [policy]
+  body: {channels: 32, blocks: 4, batch_norm: false}
+  policy_head: {channels: 2, hidden_layers: []}

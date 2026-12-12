@@ -1,0 +1,17 @@
+# PHS* on Sokoban, guided by a joint policy and cost-to-go model.
+base: base.yaml
+output_dir: runs/sokoban-phs
+
+search:
+  name: phs
+  evaluation_batch_size: 32
+  policy_mix_epsilon: 0.01
+  pruning_policy: lazy
+  goal_check: generated
+
+model:
+  name: conv_net
+  heads: [policy, value]
+  body: {channels: 32, blocks: 4, batch_norm: false}
+  policy_head: {channels: 2, hidden_layers: []}
+  value_head: {channels: 2, hidden_layers: [128]}

@@ -1,0 +1,44 @@
+# Environment viewer
+
+```sh
+research view [--env NAME] [--levels FILE]
+```
+
+A small window for playing any registered environment by hand. It is the quickest way to check
+an environment's rules and rendering.
+
+| Option | Meaning |
+|---|---|
+| `--env NAME` | Environment to start on (default `sokoban`). The selector in the window switches between all of them. |
+| `--levels FILE` | A file with one board record per line to step through. |
+| `--smoke` | Draw one frame of every environment and exit. Used by the GUI test. |
+
+```sh
+research view --env sokoban --levels datasets/sokoban/test.txt
+research view --env cart_pole
+```
+
+![Sokoban level drawn with sprites](../assets/sokoban.png){ width="320" }
+
+## In the window
+
+- **Environment selector** switches environment and starts its built-in example instance.
+- **Action buttons** apply one action each. Every button shows its key in brackets, and the
+  key works too: the arrow keys for the grid worlds, and Space for Mountain Car's "coast".
+- **Reset** returns to the start of the current instance.
+- **Board record**, for the puzzle environments, holds the text record of the current level.
+  Paste another record and press **Load board** to play it. A record that does not parse is
+  reported in the status line and leaves the board as it was.
+- **Open file…** loads a level file; **◀** and **▶** step through its levels.
+- The **status line** shows what the environment reports, such as "Solved".
+
+Small boards are scaled up so the image is at least 480 pixels on its shorter side.
+
+## Requirements
+
+The viewer uses Tk, which ships with most Python builds. It needs a display; over SSH, use X
+forwarding (`ssh -X`), which works but is slow to redraw.
+
+The window talks only to the environment's headless `Session` (see
+[Add an environment](../extending/environment.md)), so a new environment appears here without
+any viewer changes.

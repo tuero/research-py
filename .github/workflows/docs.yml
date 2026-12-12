@@ -1,4 +1,4 @@
-# Build the documentation site and publish it to GitHub Pages on every push to main.
+# Build the documentation site and publish it to GitHub Pages on every push to master.
 #
 # One-time setup on GitHub: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 # See docs/development/docs.md.
@@ -6,7 +6,7 @@ name: Documentation
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch: # Also allow a manual run from the Actions tab
 
 permissions:

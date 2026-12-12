@@ -1,0 +1,31 @@
+# SIIRLTS on Sokoban: root-LTS with cluster- and heuristic-based rerooting weights.
+# Needs the clustering extra:  uv sync --extra clustering
+base: base.yaml
+output_dir: runs/sokoban-siirlts
+
+search:
+  name: siirlts
+  evaluation_batch_size: 32
+  policy_mix_epsilon: 0.01
+  cost_mode: slenderness
+  pruning_policy: eager
+  goal_check: generated
+  robust_mode: none
+  cluster_level: max
+  weight_mode: all_count_parent_increment
+  graph_update_factor: 1.2
+  cluster_scale: 1.0
+  heuristic_scale: 1.0
+  heuristic_alpha: 10.0
+  leiden_resolution: 0.1
+  seed: ${seed}
+
+model:
+  name: conv_net
+  heads: [policy, value]
+  body: {channels: 32, blocks: 4, batch_norm: false}
+  policy_head: {channels: 2, hidden_layers: []}
+  value_head: {channels: 2, hidden_layers: [128]}
+
+bootstrap:
+  extra_rounds_after_validation: 1

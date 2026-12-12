@@ -1,0 +1,25 @@
+# Actor-critic on CartPole.  research rl-train configs/rl/cart_pole_actor_critic.yaml
+seed: 42
+device: cpu
+output_dir: runs/cart-pole-actor-critic
+
+env:
+  name: cart_pole      # Remaining keys are passed to the environment's make_env
+  max_steps: 500
+
+model:
+  name: mlp
+  heads: [policy, value]
+  hidden_layers: [64]
+
+optimizer:
+  name: adam
+  lr: 0.003
+
+algorithm:
+  name: actor_critic
+  episodes: 500
+  gamma: 0.99
+  value_loss_weight: 0.5
+  entropy_weight: 0.01
+  log_interval: 25

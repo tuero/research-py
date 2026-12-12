@@ -1,0 +1,180 @@
+"""Play any registered environment by hand.
+
+    research view [--env sokoban] [--levels datasets/sokoban/test.txt]
+
+A small Tk window: pick an environment, act with the buttons or the keys shown on them, and
+for puzzle environments paste a board record or step through a file of levels. The window only
+talks to the environment's headless `Session`, so every registered environment works here
+without any viewer-specific code.
+"""
+
+import argparse
+from pathlib import Path
+
+from research.envs import ENVS
+
+MIN_IMAGE_SIDE = 480  # Small boards are scaled up to at least this many pixels
+
+
+def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None:
+    # Imported here so the rest of the package never needs a display
+    import tkinter as tk
+    from tkinter import filedialog, ttk
+
+    from PIL import Image, ImageTk
+
+    titles = {ENVS.get(name).title: name for name in ENVS}  # Display title -> registry name
+    session = None
+    records: list[str] = []  # Lines of the loaded level file, if any
+
+    root = tk.Tk()
+    root.title("Research environments")
+
+    # --- Layout: controls on the left, the environment image on the right ---------------
+    side = ttk.Frame(root, padding=8)
+    side.pack(side="left", fill="y")
+    canvas = ttk.Label(root, padding=8)
+    canvas.pack(side="right", expand=True)
+
+    selected = tk.StringVar(value=ENVS.get(env).title)
+    selector = ttk.Combobox(side, textvariable=selected, values=tuple(titles), state="readonly")
+    selector.pack(fill="x")
+
+    ttk.Label(side, text="Board record").pack(anchor="w", pady=(12, 0))
+    board = tk.Text(side, width=36, height=8, wrap="char")
+    board.pack(fill="x")
+    board_buttons = ttk.Frame(side)
+    board_buttons.pack(fill="x", pady=4)
+
+    level_row = ttk.Frame(side)
+    level_row.pack(fill="x")
+    level_index = tk.IntVar(value=0)
+    level_label = ttk.Label(level_row, text="No level file")
+
+    ttk.Label(side, text="Controls").pack(anchor="w", pady=(12, 0))
+    controls = ttk.Frame(side)
+    controls.pack(fill="x")
+    status = ttk.Label(side, wraplength=280, padding=(0, 12))
+    status.pack(fill="x")
+
+    # --- Actions ------------------------------------------------------------------------
+    def redraw() -> None:
+        image = Image.fromarray(session.image)
+        # Enlarge small boards by a whole factor so sprite pixels stay crisp
+        scale = max(1, MIN_IMAGE_SIDE // max(image.size))
+        if scale > 1:
+            image = image.resize((image.width * scale, image.height * scale), Image.NEAREST)
+        canvas.image = ImageTk.PhotoImage(image, master=root)  # Keep a reference alive
+        canvas.configure(image=canvas.image)
+        status.configure(text=session.status)
+
+    def act(command: str) -> None:
+        session.execute(command)
+        redraw()
+
+    def reset() -> None:
+        session.reset()
+        redraw()
+
+    def load_board() -> None:
+        try:
+            session.configure(board.get("1.0", "end-1c").strip())
+        except ValueError as error:
+            status.configure(text=f"Could not load board: {error}")
+        else:
+            redraw()
+
+    def show_level(step: int = 0) -> None:
+        """Move `step` levels through the loaded file and load that board."""
+        if not records:
+            return
+        index = (level_index.get() + step) % len(records)
+        level_index.set(index)
+        level_label.configure(text=f"Level {index + 1}/{len(records)}")
+        board.delete("1.0", "end")
+        board.insert("1.0", records[index])
+        load_board()
+
+    def open_levels(path: Path | None = None) -> None:
+        path = path or filedialog.askopenfilename(title="Open a level file")
+        if path:
+            records[:] = [
+                line.strip() for line in Path(path).read_text().splitlines() if line.strip()
+            ]
+            level_index.set(0)
+            show_level()
+
+    def select(event=None) -> None:
+        """Switch environment: start a new session and rebuild the controls for it."""
+        nonlocal session
+        session = ENVS.get(titles[selected.get()]).make_session()
+        records.clear()
+        level_label.configure(text="No level file")
+
+        # Board entry and level browsing only apply to environments configured from text
+        board.configure(state="normal")
+        board.delete("1.0", "end")
+        for frame in (board_buttons, level_row, controls):
+            for widget in frame.winfo_children():
+                if widget is not level_label:
+                    widget.destroy()
+        if session.configurable:
+            board.insert("1.0", session.board)
+            ttk.Button(board_buttons, text="Load board", command=load_board).pack(side="left")
+            ttk.Button(board_buttons, text="Open file…", command=open_levels).pack(side="left")
+            ttk.Button(level_row, text="◀", width=3, command=lambda: show_level(-1)).pack(
+                side="left"
+            )
+            ttk.Button(level_row, text="▶", width=3, command=lambda: show_level(1)).pack(
+                side="left"
+            )
+            level_label.pack(side="left", padx=8)
+        else:
+            board.configure(state="disabled")
+            level_label.pack_forget()
+
+        ttk.Button(controls, text="Reset", command=reset).pack(fill="x")
+        for name, command in session.commands.items():
+            ttk.Button(
+                controls, text=f"{command.label}  [{command.key}]", command=lambda n=name: act(n)
+            ).pack(fill="x")
+        redraw()
+
+    def on_key(event):
+        # Typing in the board box or the selector must not move the agent
+        if event.widget in (board, selector):
+            return None
+        for name, command in session.commands.items():
+            if event.keysym == command.key:
+                act(name)
+                return "break"
+        return None
+
+    selector.bind("<<ComboboxSelected>>", select)
+    root.bind("<Key>", on_key)
+    select()
+    if levels is not None:
+        open_levels(levels)
+
+    if smoke:
+        # Draw every environment once, then exit: enough to prove the window builds
+        for title in titles:
+            selected.set(title)
+            select()
+            root.update()
+        root.destroy()
+    else:
+        root.mainloop()
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="research view", description=__doc__.split("\n")[0])
+    parser.add_argument("--env", choices=ENVS.names(), default="sokoban")
+    parser.add_argument("--levels", type=Path, help="file with one board record per line")
+    parser.add_argument("--smoke", action="store_true", help="draw one frame and exit")
+    args = parser.parse_args(argv)
+    launch(args.env, levels=args.levels, smoke=args.smoke)
+
+
+if __name__ == "__main__":
+    main()

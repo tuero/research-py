@@ -178,7 +178,7 @@ uv run --only-group docs zensical build --clean --strict   # write the site to s
 ```
 
 `.github/workflows/docs.yml` builds and publishes the site to GitHub Pages on every push to
-`main`; `docs/development/docs.md` covers the one-time setup.
+`master`; `docs/development/docs.md` covers the one-time setup.
 
 ## Differences from research-cpp
 

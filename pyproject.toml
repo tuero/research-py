@@ -1,0 +1,55 @@
+[project]
+name = "research-py"
+version = "0.1.0"
+description = "Composable research prototypes for search, learning, and environments"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = ["numpy>=2.2", "torch>=2.9", "omegaconf>=2.3", "pillow>=11"]
+
+[project.optional-dependencies]
+# Graph clustering used only by the SIIRLTS search
+clustering = ["igraph>=0.11", "leidenalg>=0.10"]
+
+[project.scripts]
+research = "research.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.4", "ruff>=0.15"]
+# Documentation site (docs/ + zensical.toml); kept apart so CI can install it without Torch
+docs = ["zensical>=0.1"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/research"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "research.search.base.Control",
+    "research.envs.cart_pole.game.Model",
+    "research.envs.mountain_car.game.Model",
+    "research.envs.boulderdash.game.Parameters",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-m 'not gui'"
+markers = ["gui: opens a Tk window and needs a display (run with: pytest -m gui)"]

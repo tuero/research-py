@@ -1,0 +1,63 @@
+# Shared defaults for bootstrap experiments. The other files in this folder start from this
+# one (`base: base.yaml`) and state only what they change. Any value can also be overridden on
+# the command line:  research bootstrap-train configs/bootstrap/sokoban_levin.yaml seed=1
+#
+# Sized to be practical on a CPU. The C++ experiments used 49000/1000 problems, a 128-channel
+# 8-block network, and budgets from 4000; scale these up when a GPU is available.
+
+seed: 0
+device: cpu            # Where the model trains (cpu, cuda:0, ...)
+output_dir: runs/bootstrap
+
+env:
+  name: sokoban        # `research list` shows the registered environments
+  encoder: one_hot     # Observation encoder registered by the environment
+
+data:
+  train: datasets/sokoban/train.txt   # One problem per line; null = the built-in example board
+  test: datasets/sokoban/test.txt
+  num_train: 2000
+  num_validate: 200
+  split_file: null     # Reuse the split.json of an earlier run instead of sampling
+
+optimizer:
+  name: adam
+  lr: 0.0003
+  weight_decay: 0.0001
+
+learner:
+  epochs: 10
+  batch_size: 256
+  policy_loss_weight: 1.0
+  value_loss_weight: 1.0
+  scale_loss_by_expansions: true
+
+# How the searches of one batch are run.
+#   serial   one after another
+#   thread   threads sharing the training model; the choice for GPU inference
+#   process  one process per worker, each reading the weights from shared memory (CPU inference)
+workers:
+  count: 8
+  backend: process
+
+bootstrap:
+  max_rounds: 100
+  training_batch_size: 32            # Problems searched between model updates
+  initial_budget: 2000               # Node expansions allowed per search
+  maximum_budget: 1000000
+  budget_multiplier: 2
+  budget_policy: adaptive_solved_progress
+  minimum_training_progress: 0.1
+  shuffle_training: true
+  validation_solved_ratio: 0.95      # Stop once a round solves this share of validation
+  extra_rounds_after_validation: 0
+  checkpoint_interval: 100           # Optimizer steps between checkpoint saves
+  time_limit_seconds: 0              # 0 = no limit
+
+# Used by `research bootstrap-test`: unsolved problems are retried with a growing budget
+test:
+  max_rounds: 5
+  initial_budget: 1000
+  maximum_budget: 1000000
+  budget_multiplier: 10
+  time_limit_seconds: 0

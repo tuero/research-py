@@ -1,0 +1,8 @@
+# Actor-critic on Mountain Car. The sparse -1-per-step reward makes this a hard exploration
+# problem for a plain policy-gradient method; it is here as a second wiring example.
+base: cart_pole_actor_critic.yaml
+output_dir: runs/mountain-car-actor-critic
+
+env:
+  name: mountain_car
+  max_steps: 200
