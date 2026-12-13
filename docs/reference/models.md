@@ -15,6 +15,9 @@ model.heads  # for example ("policy", "value")
 - **value** is one scalar per observation. What it means is up to the training signal:
   cost-to-go when trained by the bootstrap learner, return when trained by RL.
 
+Code that needs a model's heads should call `heads_of(model)`, which returns them with a type
+the type checker understands.
+
 `shape` and `num_actions` are never written in a config. The apps measure the observation shape
 from the data and read the number of actions from the environment.
 

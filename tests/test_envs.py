@@ -21,7 +21,7 @@ def test_every_environment_registers_a_usable_spec():
         assert result.observation.shape == observation.shape
         # Puzzle environments also provide instances, a search problem, and encoders
         assert spec.searchable == (name in {"sokoban", "boulderdash"})
-        if spec.searchable:
+        if spec.parse and spec.make_problem and spec.example:
             level, state = spec.parse(spec.example)
             assert bfs.search(spec.make_problem(level, state), max_expansions=50).solved
             assert spec.encoders["one_hot"](level, state).shape == observation.shape

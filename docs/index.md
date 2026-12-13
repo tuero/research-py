@@ -28,7 +28,7 @@ uv run research bootstrap-test runs/smoke
 | See what is implemented | [Search algorithms](reference/search-algorithms.md), [RL algorithms](reference/rl-algorithms.md), [Environments](reference/environments.md), [Models](reference/models.md) |
 | Understand the training loop | [Bootstrap loop](reference/bootstrap.md), [Parallel search](reference/parallel.md) |
 | Add your own piece | [Extending](extending/index.md) |
-| Work on the repo itself | [Tests and linting](development/testing.md), [Building the docs](development/docs.md) |
+| Work on the repo itself | [Tests and checks](development/testing.md), [Building the docs](development/docs.md) |
 
 ## Repository layout
 

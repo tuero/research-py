@@ -1,10 +1,55 @@
-# Tests and linting
+# Tests and checks
 
 ```sh
 uv run pytest                                      # about 30 seconds
 uv run pytest -m gui                               # also opens the viewer window; needs a display
-uv run ruff check && uv run ruff format --check    # lint and formatting
+uv run ruff format --check && uv run ruff check    # formatting and lint
+uv run ty check                                    # type checking
 ```
+
+## Before pushing
+
+```sh
+tools/check.sh            # format and fix, then run every check
+tools/check.sh --no-fix   # check only, changing nothing: exactly what CI runs
+```
+
+It runs formatting, lint, `ty`, the tests, and a strict docs build, carrying on past failures so
+one run shows every problem. Each step prints `passed` or `FAILED` as it finishes; the output
+of any failed step follows, and the last line is either **All checks passed** or **Checks
+failed** (exit code 0 or 1). If the formatter or lint fixes changed files, it lists them so
+they can be committed before pushing.
+
+All the tools are dev dependencies pinned in `uv.lock`, so `uv sync` installs the same versions
+everywhere: on your machine, in the git hook, in Claude Code's hook, and in CI.
+
+## When the checks run
+
+| Where | When | What runs |
+|---|---|---|
+| Git pre-commit hook | on `git commit` | `ruff format`, `ruff check --fix`, `ty check` |
+| Claude Code hook | after Claude edits a Python file | the same three, reported back to Claude to fix |
+| GitHub Actions (`.github/workflows/checks.yml`) | every push to `master` and every pull request | format check, lint, `ty check`, `pytest` |
+
+The pre-commit hook is installed once per clone:
+
+```sh
+uv run pre-commit install
+uv run pre-commit run --all-files    # run it by hand on everything
+```
+
+A commit whose files the formatter changed is stopped so the changes can be reviewed and
+staged again. `git commit --no-verify` skips the hook when needed.
+
+The Claude Code hook is in `.claude/settings.json` and runs `.claude/hooks/python-checks.sh`.
+Formatting and safe lint fixes are applied silently; anything left over is shown to Claude.
+
+### Editor
+
+An editor running its own copy of ty or Ruff should use the same versions as `uv.lock` (ty
+1.4.0 at the time of writing), or it may report different results from the checks above.
+Formatting on save should use Ruff rather than Black: Black defaults to 88 columns, while this
+project uses 100, so the two would keep rewriting each other's lines.
 
 ## What the suite covers
 
@@ -39,12 +84,20 @@ uv run pytest tests/test_search.py
 uv run pytest tests/test_search.py -k levin
 ```
 
-## Linting
+## Linting and types
 
 [Ruff](https://docs.astral.sh/ruff/) does both linting and formatting, configured in
-`pyproject.toml` with a line length of 100.
+`pyproject.toml` with a line length of 100. It also formats the Python code blocks in `docs/`.
 
 ```sh
 uv run ruff check --fix    # apply safe fixes
 uv run ruff format         # reformat
 ```
+
+[ty](https://docs.astral.sh/ty/) checks types across `src/`, `tests/`, `examples/`, and `tools/`.
+Two patterns come up often:
+
+- **Optional values.** Narrow them before use, with `if x is None: ...` or an `assert` stating
+  why it cannot be `None` at that point.
+- **`model.heads`.** `nn.Module` resolves unknown attributes dynamically, so the checker cannot
+  see `heads`. Use `research.models.heads_of(model)`, which returns it as `tuple[str, ...]`.

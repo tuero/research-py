@@ -26,7 +26,7 @@ def _load_file(path: Path) -> DictConfig:
     if isinstance(bases, str):
         bases = [bases]
     parents = [_load_file(path.parent / base) for base in bases]
-    return OmegaConf.merge(*parents, config)
+    return _mapping(OmegaConf.merge(*parents, config))
 
 
 def load_config(path: str | Path, overrides: Sequence[str] = ()) -> DictConfig:
@@ -35,7 +35,14 @@ def load_config(path: str | Path, overrides: Sequence[str] = ()) -> DictConfig:
     for override in overrides:
         if "=" not in override:
             raise ValueError(f"override {override!r} must look like key.path=value")
-    return OmegaConf.merge(config, OmegaConf.from_dotlist(list(overrides)))
+    return _mapping(OmegaConf.merge(config, OmegaConf.from_dotlist(list(overrides))))
+
+
+def _mapping(config: Any) -> DictConfig:
+    """Narrow a merge result to DictConfig; merging mappings always produces one."""
+    if not isinstance(config, DictConfig):
+        raise TypeError(f"expected a mapping config, got {type(config).__name__}")
+    return config
 
 
 def to_dict(config: Any) -> Any:

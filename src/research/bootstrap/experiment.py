@@ -14,7 +14,7 @@ from typing import Any
 from torch import nn
 
 from research.envs import EnvSpec
-from research.models import MODELS
+from research.models import MODELS, heads_of
 from research.parallel import StopFlag, WorkerPool
 from research.search import SEARCHERS
 
@@ -32,17 +32,20 @@ def load_instances(spec: EnvSpec, path: str | None, *, builtin_count: int = 1) -
     With no path, return `builtin_count` copies of the environment's tiny example board: enough
     to smoke-test the whole pipeline without a dataset.
     """
-    if not spec.searchable:
+    parse = spec.parse
+    if parse is None or spec.make_problem is None:
         raise ValueError(f"environment {spec.name!r} has no search problem instances")
     if path is None:
-        return [spec.parse(spec.example)] * builtin_count
+        if spec.example is None:
+            raise ValueError(f"environment {spec.name!r} has no built-in example; set a data file")
+        return [parse(spec.example)] * builtin_count
     instances = []
     with Path(path).open(encoding="utf-8") as lines:
         for number, line in enumerate(lines, 1):
             try:
                 if not line.strip():
                     raise ValueError("blank record")
-                instances.append(spec.parse(line.rstrip("\r\n")))
+                instances.append(parse(line.rstrip("\r\n")))
             except ValueError as error:
                 raise ValueError(f"{path}:{number}: {error}") from error
     if not instances:
@@ -95,11 +98,11 @@ def model_spec(model: Mapping[str, Any], shape: Sequence[int], num_actions: int)
 
 def check_search_model(search: Mapping[str, Any], model: nn.Module) -> None:
     """Fail early if the search algorithm needs a head the model does not have."""
-    missing = set(SEARCHERS.get(search["name"]).heads) - set(model.heads)
+    missing = set(SEARCHERS.get(search["name"]).heads) - set(heads_of(model))
     if missing:
         raise ValueError(
             f"search {search['name']!r} needs model heads {sorted(missing)}; "
-            f"the model has {list(model.heads)}"
+            f"the model has {list(heads_of(model))}"
         )
 
 

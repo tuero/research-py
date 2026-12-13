@@ -23,7 +23,7 @@ every worker can poll, whichever backend is in use.
 import logging
 import multiprocessing
 import signal
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from typing import Any
@@ -50,7 +50,7 @@ class StopFlag:
         return self._event.is_set()
 
     @contextmanager
-    def on_interrupt(self) -> Iterator[None]:
+    def on_interrupt(self) -> Generator[None]:
         """While active, the first Ctrl-C requests a graceful stop; a second one aborts."""
 
         def handler(signum: int, frame: Any) -> None:

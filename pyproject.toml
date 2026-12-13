@@ -14,7 +14,12 @@ clustering = ["igraph>=0.11", "leidenalg>=0.10"]
 research = "research.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8.4", "ruff>=0.15"]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=8.4",
+    "ruff>=0.15",
+    "ty>=1.4.0",
+]
 # Documentation site (docs/ + zensical.toml); kept apart so CI can install it without Torch
 docs = ["zensical>=0.1"]
 

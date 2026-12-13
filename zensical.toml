@@ -44,7 +44,7 @@ nav = [
     { "Add an app" = "extending/app.md" },
   ] },
   { "Development" = [
-    { "Tests and linting" = "development/testing.md" },
+    { "Tests and checks" = "development/testing.md" },
     { "Building the docs" = "development/docs.md" },
   ] },
 ]

@@ -11,7 +11,7 @@ it means is up to the training signal: cost-to-go for heuristic search, return f
 """
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import torch
 from torch import nn
@@ -27,6 +27,15 @@ OPTIMIZERS: Registry[type[torch.optim.Optimizer]] = Registry("optimizer")
 OPTIMIZERS.add("adam", torch.optim.Adam)
 OPTIMIZERS.add("adamw", torch.optim.AdamW)
 OPTIMIZERS.add("sgd", torch.optim.SGD)
+
+
+def heads_of(model: nn.Module) -> tuple[str, ...]:
+    """The heads a registered model declares (`model.heads`), typed for the checker.
+
+    `nn.Module` resolves unknown attributes through `__getattr__`, so a type checker cannot see
+    the plain `heads` attribute every registered model sets.
+    """
+    return cast(tuple[str, ...], model.heads)
 
 
 def check_heads(heads: tuple[str, ...]) -> tuple[str, ...]:

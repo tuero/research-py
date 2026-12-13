@@ -52,7 +52,10 @@ class Registry[T]:
         parameter list, ...); they are passed alongside the configured values.
         """
         options = {key: value for key, value in spec.items() if key != "name"}
-        return self.get(spec["name"])(*args, **options, **extra)
+        entry = self.get(spec["name"])
+        if not callable(entry):
+            raise TypeError(f"{self.kind} {spec['name']!r} cannot be built: it is not callable")
+        return entry(*args, **options, **extra)
 
     def names(self) -> list[str]:
         return sorted(self._entries)

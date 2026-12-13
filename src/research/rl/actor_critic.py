@@ -11,6 +11,8 @@ from torch import nn
 from torch.distributions import Categorical
 from torch.nn import functional as F
 
+from research.models.base import heads_of
+
 from .base import ALGORITHMS
 from .env import Environment
 
@@ -41,7 +43,7 @@ def train(
 ) -> list[dict]:
     if episodes < 1 or not 0 <= gamma <= 1:
         raise ValueError("invalid actor-critic settings")
-    if set(model.heads) != {"policy", "value"}:
+    if set(heads_of(model)) != {"policy", "value"}:
         raise ValueError("actor-critic needs a model with both policy and value heads")
     device = next(model.parameters()).device
 

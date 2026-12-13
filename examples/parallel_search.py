@@ -8,16 +8,15 @@ from pathlib import Path
 from time import perf_counter
 
 from research.bootstrap import Job, SearchWorker
-from research.envs import ENVS
+from research.envs.sokoban import parse_level
 from research.parallel import WorkerPool
 
 LEVELS = Path(__file__).parents[1] / "datasets" / "sokoban" / "test.txt"
 
 
 def main(count: int = 16, budget: int = 100_000) -> None:
-    spec = ENVS.get("sokoban")
     with LEVELS.open() as lines:
-        instances = [spec.parse(next(lines).strip()) for _ in range(count)]
+        instances = [parse_level(next(lines).strip()) for _ in range(count)]
 
     # Each worker process builds its own SearchWorker from these (pickled) arguments
     arguments = ({"name": "sokoban"}, {"name": "bfs"}, instances, None)

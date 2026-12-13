@@ -180,16 +180,16 @@ ORANGE = (C.ORANGE_UP, C.ORANGE_RIGHT, C.ORANGE_DOWN, C.ORANGE_LEFT)
 MAGIC = frozenset((C.MAGIC_DORMANT, C.MAGIC_ON, C.MAGIC_EXPIRED))
 KEYS = (C.RED_KEY, C.BLUE_KEY, C.GREEN_KEY, C.YELLOW_KEY)
 GATES = (C.RED_OPEN, C.BLUE_OPEN, C.GREEN_OPEN, C.YELLOW_OPEN)
-FALLING = {
+FALLING: dict[int, Cell] = {
     C.STONE: C.STONE_FALLING,
     C.DIAMOND: C.DIAMOND_FALLING,
     C.NUT: C.NUT_FALLING,
     C.BOMB: C.BOMB_FALLING,
 }
-STATIONARY = {falling: stationary for stationary, falling in FALLING.items()}
+STATIONARY: dict[int, Cell] = {falling: Cell(stationary) for stationary, falling in FALLING.items()}
 DIAMONDS = frozenset((C.DIAMOND, C.DIAMOND_FALLING))
 BOMBS = frozenset((C.BOMB, C.BOMB_FALLING))
-EXPLOSIONS = {
+EXPLOSIONS: dict[int, Cell] = {
     C.EXPLOSION_DIAMOND: C.DIAMOND,
     C.EXPLOSION_BOULDER: C.STONE,
     C.EXPLOSION_EMPTY: C.EMPTY,
@@ -324,6 +324,17 @@ class _Tick:
             return row * self.level.columns + column
         return None
 
+    def toward(self, index: int, direction: int) -> int:
+        """The neighbour in `direction`, for callers that already know it is on the board.
+
+        Off-board cells read as -1 in `cell`, which matches none of the cell kinds the rules
+        test for, so a successful `cell(...) == C.EMPTY` style check guarantees this.
+        """
+        target = self.neighbor(index, direction)
+        if target is None:
+            raise AssertionError("Boulder Dash rules stepped off the board")
+        return target
+
     def cell(self, index: int, direction: int = HERE) -> int:
         target = self.neighbor(index, direction)
         return self.grid[target] if target is not None else -1
@@ -331,7 +342,7 @@ class _Tick:
     def adjacent(self, index: int, *cells: Cell) -> bool:
         return any(self.cell(index, direction) in cells for direction in range(4))
 
-    def put(self, index: int, cell: Cell) -> None:
+    def put(self, index: int, cell: int) -> None:
         self.grid[index] = cell
         self.updated[index] = 1
 
@@ -390,7 +401,7 @@ class _Tick:
             self.in_exit = True
             self.events |= Event.ENTERED_EXIT
 
-    def explode(self, target: int, explosion: Cell) -> None:
+    def explode(self, target: int, explosion: int) -> None:
         """Blow up `target` and its eight neighbours, chaining through anything explodable."""
 
         # Explicit DFS stack preserves recursive visitation order on long chains.
@@ -424,23 +435,23 @@ class _Tick:
             elif victim in CONSUMABLE:
                 self.put(neighbor, product)
 
-    def roll(self, index: int, cell: Cell) -> bool:
+    def roll(self, index: int, cell: int) -> bool:
         """Let a rounded object resting on another rounded object slide off sideways."""
         if self.cell(index, DOWN) not in ROUNDED:
             return False
         for side, diagonal in ((LEFT, DOWN_LEFT), (RIGHT, DOWN_RIGHT)):
             if self.cell(index, side) == self.cell(index, diagonal) == C.EMPTY:
                 self.put(index, cell)
-                self.move(index, self.neighbor(index, side))
+                self.move(index, self.toward(index, side))
                 return True
         return False
 
     def falling(self, index: int, cell: int) -> None:
         """Update an object in flight: keep falling, or resolve what it lands on."""
         stationary = STATIONARY[cell]
-        below, target = self.cell(index, DOWN), self.neighbor(index, DOWN)
+        below = self.cell(index, DOWN)
         if below == C.EMPTY:
-            self.move(index, target)
+            self.move(index, self.toward(index, DOWN))
         elif stationary == C.NUT:
             if not self.roll(index, cell):
                 self.put(index, stationary)
@@ -453,21 +464,25 @@ class _Tick:
             and self.p.butterfly_explosion_version == "convert"
         ):
             self.put(index, C.EMPTY)
-            self.put(target, C.DIAMOND)
+            self.put(self.toward(index, DOWN), C.DIAMOND)
             self.events |= Event.BUTTERFLY_BECAME_DIAMOND
         elif below in EXPLODABLE and (stationary != C.DIAMOND or below not in BOMBS):
-            self.explode(target, C.EXPLOSION_DIAMOND if below in BUTTERFLY else C.EXPLOSION_EMPTY)
+            self.explode(
+                self.toward(index, DOWN),
+                C.EXPLOSION_DIAMOND if below in BUTTERFLY else C.EXPLOSION_EMPTY,
+            )
         elif below in (C.MAGIC_ON, C.MAGIC_DORMANT):
             if self.magic_steps > 0:
                 self.magic_active = True
+                target = self.toward(index, DOWN)
                 if self.cell(target, DOWN) == C.EMPTY:
                     self.put(index, C.EMPTY)
                     self.put(
-                        self.neighbor(target, DOWN),
+                        self.toward(target, DOWN),
                         C.STONE_FALLING if stationary == C.DIAMOND else C.DIAMOND_FALLING,
                     )
         elif stationary == C.STONE and below == C.NUT:
-            self.put(target, C.DIAMOND)
+            self.put(self.toward(index, DOWN), C.DIAMOND)
             self.events |= Event.NUT_BECAME_DIAMOND
         elif not self.roll(index, cell):
             self.put(index, stationary)
@@ -477,7 +492,7 @@ class _Tick:
         if cell in ORANGE:
             direction = ORANGE.index(cell)
             if self.cell(index, direction) == C.EMPTY:
-                self.move(index, self.neighbor(index, direction))
+                self.move(index, self.toward(index, direction))
             elif self.adjacent(index, C.AGENT):
                 self.explode(index, C.EXPLOSION_EMPTY)
             else:
@@ -499,7 +514,7 @@ class _Tick:
             for candidate in (preferred, direction):
                 if self.cell(index, candidate) == C.EMPTY:
                     self.put(index, family[candidate])
-                    self.move(index, self.neighbor(index, candidate))
+                    self.move(index, self.toward(index, candidate))
                     return
             self.put(index, family[fallback])
             if (
@@ -507,7 +522,7 @@ class _Tick:
                 and self.p.butterfly_move_version == "instant"
                 and self.cell(index, fallback) == C.EMPTY
             ):
-                self.move(index, self.neighbor(index, fallback))
+                self.move(index, self.toward(index, fallback))
 
     def update(self, index: int) -> None:
         """Advance one non-agent cell according to its kind."""
@@ -516,7 +531,7 @@ class _Tick:
             if self.p.gravity:
                 if self.cell(index, DOWN) == C.EMPTY:
                     self.put(index, FALLING[cell])
-                    self.move(index, self.neighbor(index, DOWN))
+                    self.move(index, self.toward(index, DOWN))
                 else:
                     self.roll(index, cell if cell == C.BOMB else FALLING[cell])
         elif cell in STATIONARY:
@@ -548,7 +563,7 @@ class _Tick:
             if self.draw(256) < self.p.blob_chance:
                 direction = self.draw(4)
                 if self.cell(index, direction) in (C.EMPTY, C.DIRT):
-                    self.put(self.neighbor(index, direction), C.BLOB)
+                    self.put(self.toward(index, direction), C.BLOB)
 
     def run(self, action: Action) -> tuple[State, Event]:
         """Agent first, then every cell not already written this tick, then global counters."""

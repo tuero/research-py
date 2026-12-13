@@ -4,6 +4,7 @@ A fake problem is just its index; it is "solved" when the budget is at least `di
 """
 
 from random import Random
+from typing import Any
 
 import pytest
 
@@ -38,8 +39,8 @@ class Fake:
         self.checkpoints += 1
 
 
-def options(**changes):
-    defaults = dict(
+def options(**changes: Any) -> TrainOptions:
+    defaults: dict[str, Any] = dict(
         max_rounds=2,
         training_batch_size=1,
         initial_budget=1,

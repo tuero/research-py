@@ -24,8 +24,9 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
     from PIL import Image, ImageTk
 
     titles = {ENVS.get(name).title: name for name in ENVS}  # Display title -> registry name
-    session = None
+    session = ENVS.get(env).make_session()  # Replaced by select() whenever the env changes
     records: list[str] = []  # Lines of the loaded level file, if any
+    shown: list[ImageTk.PhotoImage] = []  # The image on screen; see redraw()
 
     root = tk.Tk()
     root.title("Research environments")
@@ -63,9 +64,12 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
         # Enlarge small boards by a whole factor so sprite pixels stay crisp
         scale = max(1, MIN_IMAGE_SIDE // max(image.size))
         if scale > 1:
-            image = image.resize((image.width * scale, image.height * scale), Image.NEAREST)
-        canvas.image = ImageTk.PhotoImage(image, master=root)  # Keep a reference alive
-        canvas.configure(image=canvas.image)
+            image = image.resize(
+                (image.width * scale, image.height * scale), Image.Resampling.NEAREST
+            )
+        # Tk does not hold a reference to the image, so keep one or it is garbage collected
+        shown[:] = [ImageTk.PhotoImage(image, master=root)]
+        canvas.configure(image=shown[0])
         status.configure(text=session.status)
 
     def act(command: str) -> None:
@@ -96,8 +100,10 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
         load_board()
 
     def open_levels(path: Path | None = None) -> None:
-        path = path or filedialog.askopenfilename(title="Open a level file")
-        if path:
+        if path is None:
+            chosen = filedialog.askopenfilename(title="Open a level file")
+            path = Path(chosen) if chosen else None  # Empty when the dialog is cancelled
+        if path is not None:
             records[:] = [
                 line.strip() for line in Path(path).read_text().splitlines() if line.strip()
             ]
@@ -119,7 +125,7 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
                 if widget is not level_label:
                     widget.destroy()
         if session.configurable:
-            board.insert("1.0", session.board)
+            board.insert("1.0", session.board or "")
             ttk.Button(board_buttons, text="Load board", command=load_board).pack(side="left")
             ttk.Button(board_buttons, text="Open file…", command=open_levels).pack(side="left")
             ttk.Button(level_row, text="◀", width=3, command=lambda: show_level(-1)).pack(

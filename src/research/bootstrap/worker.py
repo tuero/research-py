@@ -51,17 +51,22 @@ class SearchWorker:
         if torch_threads is not None:
             torch.set_num_threads(torch_threads)
         self.spec = ENVS.get(env["name"])
+        if self.spec.make_problem is None:
+            raise ValueError(f"environment {self.spec.name!r} has no search problem")
+        self.make_problem = self.spec.make_problem
         self.encode = self.spec.encoders[env.get("encoder", "one_hot")]
         self.problem_options = dict(env.get("problem") or {})
         self.searcher = SEARCHERS.get(search["name"])
         self.search_options = {k: v for k, v in search.items() if k != "name"}
         self.instances = instances
+        if self.searcher.guidance is not None and model is None:
+            raise ValueError(f"search {search['name']!r} is guided and needs a model")
         self.predict = Predictor(model, device) if model is not None else None
         self.stop = stop
 
     def __call__(self, job: Job) -> Attempt:
         level, initial_state = self.instances[job.index]
-        problem = self.spec.make_problem(level, initial_state, **self.problem_options)
+        problem = self.make_problem(level, initial_state, **self.problem_options)
         control = Control(
             deadline=None if job.time_left is None else monotonic() + job.time_left,
             cancelled=self.stop.is_set if self.stop is not None else None,
@@ -71,6 +76,7 @@ class SearchWorker:
         # as the kind of guidance they declared ("policy" or "heuristic") when registering
         arguments: list[Any] = [problem]
         if self.searcher.guidance is not None:
+            assert self.predict is not None  # Checked in __init__
             guidance = EncodedGuidance(partial(self.encode, level), self.predict, action_index=int)
             arguments.append(getattr(guidance, self.searcher.guidance))
 

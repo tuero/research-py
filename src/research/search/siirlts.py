@@ -123,6 +123,7 @@ class Rerooter[S: Hashable, A]:
         # States first seen after the last clustering have no cluster yet; fall back on the
         # parent's cluster weight according to the mode
         if vertex >= len(self.membership):
+            assert node.parent is not None  # `weight` never asks this of the root
             parent = self.weights[node.parent.index][1]
             if self.mode == "all_count_parent":
                 return parent
@@ -166,8 +167,10 @@ class Rerooter[S: Hashable, A]:
         return weight
 
     def solved(self, node: GuidedNode[S, A]) -> None:
-        while (node := node.parent) is not None:
-            self.path.append(self.weights[node.index])
+        ancestor = node.parent
+        while ancestor is not None:
+            self.path.append(self.weights[ancestor.index])
+            ancestor = ancestor.parent
         self.path.reverse()
 
     def metrics(self) -> dict[str, object]:

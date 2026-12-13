@@ -34,6 +34,7 @@ def test_conv_net_takes_separate_options_per_head_and_rejects_unknown_heads():
 def test_predictor_returns_probabilities_and_values_as_plain_lists():
     model = MODELS.build({"name": "mlp"}, shape=(3,), num_actions=2)
     probabilities, values = Predictor(model)([np.zeros(3, np.float32), np.ones(3, np.float32)])
+    assert probabilities is not None and values is not None
     assert len(probabilities) == len(values) == 2
     assert sum(probabilities[0]) == pytest.approx(1.0) and isinstance(values[0], float)
 
@@ -56,6 +57,7 @@ def test_fit_minibatches_reduces_loss_and_counts_steps():
     assert (first.optimizer_steps, first.training_examples) == (3, 5)
     later = fit(20)
     assert (later.optimizer_steps, later.training_examples) == (60, 100)
+    assert later.mean_loss is not None and first.mean_loss is not None
     assert later.mean_loss < first.mean_loss
     assert fit_minibatches(model, optimizer, [], loss_fn).mean_loss is None
 

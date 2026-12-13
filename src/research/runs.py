@@ -45,7 +45,7 @@ def seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
 
 
-def write_atomic(path: Path, write: Callable[[Path], None]) -> None:
+def write_atomic(path: Path, write: Callable[[Path], object]) -> None:
     """Write through a temporary sibling so an interrupted run never leaves a half-written file."""
     with NamedTemporaryFile(dir=path.parent, delete=False) as file:
         temporary = Path(file.name)

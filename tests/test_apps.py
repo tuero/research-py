@@ -110,15 +110,21 @@ def test_process_workers_search_with_the_weights_last_synced(tmp_path):
             list(model.policy.parameters())[-1][action] = 20.0
 
     pool, sync_weights = experiment.make_search_pool(cfg, instances, [0], model, StopFlag())
+
+    def solution_log_probability() -> float:
+        result = pool.map([Job(0, 10)])[0].report.result
+        assert result is not None and result.log_path_probability is not None
+        return result.log_path_probability
+
     with pool:
         # The example board is solved by UP (action 0). Log-probability of the solution path:
         prefer(0)
         sync_weights()
-        assert pool.map([Job(0, 10)])[0].report.result.log_path_probability > -0.01
+        assert solution_log_probability() > -0.01
         prefer(2)  # Changed in the main process only: workers still have the old weights
-        assert pool.map([Job(0, 10)])[0].report.result.log_path_probability > -0.01
+        assert solution_log_probability() > -0.01
         sync_weights()
-        assert pool.map([Job(0, 10)])[0].report.result.log_path_probability < -10
+        assert solution_log_probability() < -10
 
 
 def test_a_stop_request_cancels_searches_in_worker_processes(tmp_path):

@@ -55,11 +55,12 @@ class TrajectoryLearner:
         """One (observation, action, cost-to-go, loss scale) tuple per solution step."""
         examples = []
         for attempt in attempts:
-            if not attempt.report.solved:
+            result = attempt.report.result
+            if result is None:  # Unsolved: nothing to learn from
                 continue
             level, _ = self.instances[attempt.index]
             scale = float(attempt.report.expanded) if self.scale_loss_by_expansions else 1.0
-            for step in attempt.report.result.trajectory:
+            for step in result.trajectory:
                 examples.append(
                     (self.encode(level, step.state), int(step.action), step.cost_from_goal, scale)
                 )
