@@ -35,7 +35,9 @@ uv run research view --env cart_pole
 - **Board record**, for the puzzle environments, holds the text record of the current level.
   Paste another record and press **Load board** to play it. A record that does not parse is
   reported in the status line and leaves the board as it was.
-- **Open file…** loads a level file; **◀** and **▶** step through its levels.
+- **Open file…** loads a level file; **◀** and **▶** step through its levels, wrapping around
+  at either end. To jump straight to a level, type its number in the **Level** box and press
+  Enter; Escape abandons the number. Either way the keys then go back to the environment.
 - The **status line** shows what the environment reports, such as "Solved".
 
 Small boards are scaled up so the image is at least 480 pixels on its shorter side.

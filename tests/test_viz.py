@@ -140,3 +140,65 @@ def test_viewer_returns_the_keys_to_the_environment(monkeypatch):
 
     monkeypatch.setattr(tk.Tk, "mainloop", drive)
     launch("sokoban")
+
+
+@pytest.mark.gui
+@pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="needs a display")
+def test_viewer_jumps_to_a_typed_level_number(monkeypatch, tmp_path):
+    import tkinter as tk
+    from tkinter import ttk
+
+    from research.apps.viewer import launch
+
+    records = ["1|3|0|2|3", sokoban.EXAMPLE_BOARD, "1|3|2|0|3"]
+    levels = tmp_path / "levels.txt"
+    levels.write_text("\n".join(records) + "\n")
+
+    def widgets(parent):
+        for child in parent.winfo_children():
+            yield child
+            yield from widgets(child)
+
+    def drive(root: tk.Tk) -> None:  # Stands in for mainloop, with the window built
+        found = list(widgets(root))
+        entry = next(
+            w for w in found if isinstance(w, ttk.Entry) and not isinstance(w, ttk.Combobox)
+        )
+        board = next(w for w in found if isinstance(w, tk.Text))
+        step_back, step_forward = (
+            next(w for w in found if isinstance(w, ttk.Button) and w.cget("text") == arrow)
+            for arrow in ("◀", "▶")
+        )
+
+        def shown() -> tuple[str, str]:  # The level box and the board record
+            root.update()
+            return entry.get(), board.get("1.0", "end-1c")
+
+        def type_level(text: str, key: str = "<Return>") -> None:
+            entry.focus_set()
+            entry.delete(0, "end")
+            entry.insert(0, text)
+            entry.event_generate(key)
+
+        assert shown() == ("1", records[0])
+        type_level("3")
+        assert shown() == ("3", records[2])
+        assert root.focus_lastfor() is root  # Enter hands the keys back to the environment
+        step_back.invoke()
+        assert shown() == ("2", records[1])
+        step_forward.invoke()
+        step_forward.invoke()  # Past the last level wraps to the first
+        assert shown() == ("1", records[0])
+
+        # A number outside the file, or text typed then abandoned, leaves the level as it was
+        type_level("9")
+        assert shown() == ("1", records[0])
+        labels = [str(w.cget("text")) for w in found if isinstance(w, ttk.Label)]
+        assert any("enter a number from 1 to 3" in text for text in labels)  # The status line
+        type_level("2", key="<Escape>")
+        assert shown() == ("1", records[0])
+        assert root.focus_lastfor() is root
+        root.destroy()
+
+    monkeypatch.setattr(tk.Tk, "mainloop", drive)
+    launch("sokoban", levels=levels)

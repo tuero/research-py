@@ -61,8 +61,13 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
 
     level_row = ttk.Frame(side)
     level_row.pack(fill="x")
-    level_index = tk.IntVar(value=0)
+    level_index = tk.IntVar(value=0)  # 0-based index of the level on the board
     level_label = ttk.Label(level_row, text="No level file")
+    # Shown once a file is loaded: type a level number and press Enter to jump to it
+    level_number = tk.StringVar()
+    level_entry = ttk.Entry(level_row, textvariable=level_number, width=7, justify="right")
+    level_total = ttk.Label(level_row)
+    level_widgets = (level_label, level_entry, level_total)  # Kept when the controls rebuild
 
     ttk.Label(side, text="Controls").pack(anchor="w", pady=(12, 0))
     controls = ttk.Frame(side)
@@ -100,13 +105,13 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
         else:
             redraw()
 
-    def show_level(step: int = 0) -> None:
-        """Move `step` levels through the loaded file and load that board."""
+    def show_level(step: int = 0, *, index: int | None = None) -> None:
+        """Load level `index` of the file, or move `step` levels from the current one."""
         if not records:
             return
-        index = (level_index.get() + step) % len(records)
+        index = (level_index.get() + step if index is None else index) % len(records)
         level_index.set(index)
-        level_label.configure(text=f"Level {index + 1}/{len(records)}")
+        level_number.set(str(index + 1))
         board.delete("1.0", "end")
         board.insert("1.0", records[index])
         load_board()
@@ -119,8 +124,28 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
             records[:] = [
                 line.strip() for line in Path(path).read_text().splitlines() if line.strip()
             ]
-            level_index.set(0)
-            show_level()
+            level_label.configure(text="Level")
+            level_entry.pack(side="left", after=level_label)
+            level_total.configure(text=f"/ {len(records)}")
+            level_total.pack(side="left", after=level_entry, padx=(4, 0))
+            show_level(index=0)
+
+    def jump_to_level(event=None) -> str:
+        """Load the level whose number is typed in the level box, then return the keys."""
+        if records:
+            text = level_number.get().strip()
+            if text.isdigit() and 1 <= int(text) <= len(records):
+                show_level(index=int(text) - 1)
+            else:
+                level_number.set(str(level_index.get() + 1))  # Put back the level on the board
+                status.configure(text=f"No level {text!r}: enter a number from 1 to {len(records)}")
+        root.focus_set()
+        return "break"
+
+    def leave_level_entry(event=None) -> str:
+        level_number.set(str(level_index.get() + 1))  # Discard what was typed
+        root.focus_set()
+        return "break"
 
     def select(event=None) -> None:
         """Switch environment: start a new session and rebuild the controls for it."""
@@ -128,13 +153,15 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
         session = ENVS.get(titles[selected.get()]).make_session()
         records.clear()
         level_label.configure(text="No level file")
+        level_entry.pack_forget()
+        level_total.pack_forget()
 
         # Board entry and level browsing only apply to environments configured from text
         board.configure(state="normal")
         board.delete("1.0", "end")
         for frame in (board_buttons, level_row, controls):
             for widget in frame.winfo_children():
-                if widget is not level_label:
+                if widget not in level_widgets:
                     widget.destroy()
         if session.configurable:
             board.insert("1.0", session.board or "")
@@ -162,8 +189,8 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
         root.focus_set()
 
     def on_key(event):
-        # Typing in the board box or the selector must not move the agent
-        if event.widget in (board, selector):
+        # Typing in the board box, the level box, or the selector must not move the agent
+        if event.widget in (board, level_entry, selector):
             return None
         for name, command in session.commands.items():
             if event.keysym == command.key:
@@ -172,9 +199,11 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
         return None
 
     def on_click(event) -> None:
-        # Clicking anywhere but the selector or an editable board box returns the keys to the
-        # environment. Bound on the window, this runs after the clicked widget's own handling
-        if event.widget is selector or (event.widget is board and board.cget("state") == "normal"):
+        # Clicking anywhere but the selector, the level box, or an editable board box returns the
+        # keys to the environment. Bound on the window, this runs after the widget's own handling
+        if event.widget in (selector, level_entry):
+            return
+        if event.widget is board and board.cget("state") == "normal":
             return
         root.focus_set()
 
@@ -186,6 +215,9 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
     root.bind("<Key>", on_key)
     root.bind("<Button-1>", on_click)
     board.bind("<Escape>", leave_board)
+    level_entry.bind("<Return>", jump_to_level)
+    level_entry.bind("<KP_Enter>", jump_to_level)
+    level_entry.bind("<Escape>", leave_level_entry)
     select()
     if levels is not None:
         open_levels(levels)

@@ -64,7 +64,7 @@ project uses 100, so the two would keep rewriting each other's lines.
 | `test_parallel.py` | `WorkerPool` on all three backends, shared-memory weight updates, cancellation |
 | `test_search.py` | Each search algorithm on small handwritten graphs: solutions, counts, limits, cancellation |
 | `test_envs.py` | Environment rules, record parsing, encoders, RL episodes |
-| `test_viz.py` | Sprite drawing, the headless viewer session, and (with `-m gui`) the viewer window and its keyboard focus |
+| `test_viz.py` | Sprite drawing, the headless viewer session, and (with `-m gui`) the viewer window: keyboard focus and jumping to a level |
 | `test_bootstrap_loop.py` | The loop's ordering, budget schedules, stopping, and checkpoint cadence, driven by fake searches |
 | `test_models.py` | The model contract, checkpoints, the minibatch loop |
 | `test_apps.py` | End-to-end train and test runs of every search algorithm on both puzzle environments, and RL training |
