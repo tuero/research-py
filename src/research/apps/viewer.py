@@ -157,6 +157,9 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
                 controls, text=f"{command.label}  [{command.key}]", command=lambda n=name: act(n)
             ).pack(fill="x")
         redraw()
+        # Hand the keys back to the environment; a focused selector would take the arrows
+        selector.selection_clear()
+        root.focus_set()
 
     def on_key(event):
         # Typing in the board box or the selector must not move the agent
@@ -168,8 +171,21 @@ def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None
                 return "break"
         return None
 
+    def on_click(event) -> None:
+        # Clicking anywhere but the selector or an editable board box returns the keys to the
+        # environment. Bound on the window, this runs after the clicked widget's own handling
+        if event.widget is selector or (event.widget is board and board.cget("state") == "normal"):
+            return
+        root.focus_set()
+
+    def leave_board(event) -> str:
+        root.focus_set()
+        return "break"
+
     selector.bind("<<ComboboxSelected>>", select)
     root.bind("<Key>", on_key)
+    root.bind("<Button-1>", on_click)
+    board.bind("<Escape>", leave_board)
     select()
     if levels is not None:
         open_levels(levels)

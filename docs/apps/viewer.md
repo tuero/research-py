@@ -14,7 +14,7 @@ an environment's rules and rendering.
 |---|---|
 | `--env NAME` | Environment to start on (default `sokoban`). The selector in the window switches between all of them. |
 | `--levels FILE` | A file with one board record per line to step through. |
-| `--smoke` | Draw one frame of every environment and exit. Used by the GUI test. |
+| `--smoke` | Draw one frame of every environment and exit. Used by a GUI test. |
 
 ```sh
 uv run research view --env sokoban --levels datasets/sokoban/test.txt
@@ -28,6 +28,9 @@ uv run research view --env cart_pole
 - **Environment selector** switches environment and starts its built-in example instance.
 - **Action buttons** apply one action each. Every button shows its key in brackets, and the
   key works too: the arrow keys for the grid worlds, and Space for Mountain Car's "coast".
+  The keys go to the environment whenever the board box is not being edited: choosing an
+  environment or clicking anywhere else in the window hands them back, and so does Escape in
+  the board box.
 - **Reset** returns to the start of the current instance.
 - **Board record**, for the puzzle environments, holds the text record of the current level.
   Paste another record and press **Load board** to play it. A record that does not parse is

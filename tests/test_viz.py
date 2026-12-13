@@ -92,3 +92,51 @@ def test_viewer_window_builds_and_draws_every_environment(tmp_path):
     levels = tmp_path / "levels.txt"
     levels.write_text("1|3|0|2|3\n" + sokoban.EXAMPLE_BOARD + "\n")
     launch("sokoban", levels=levels, smoke=True)  # Smoke mode cycles through every environment
+
+
+@pytest.mark.gui
+@pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="needs a display")
+def test_viewer_returns_the_keys_to_the_environment(monkeypatch):
+    """Choosing an environment, clicking the window, or Escape in the board box must leave the
+    keys with the environment, not with the selector (whose arrow keys change the selection)."""
+    import tkinter as tk
+    from tkinter import ttk
+
+    from research.apps.viewer import launch
+
+    def widgets(parent):
+        for child in parent.winfo_children():
+            yield child
+            yield from widgets(child)
+
+    def drive(root: tk.Tk) -> None:  # Stands in for mainloop, with the window built
+        selector = next(w for w in widgets(root) if isinstance(w, ttk.Combobox))
+        board = next(w for w in widgets(root) if isinstance(w, tk.Text))
+
+        def focused():
+            root.update()
+            return root.focus_lastfor()
+
+        # Choosing an environment returns focus, so arrows no longer cycle the selector
+        selector.focus_set()
+        selector.set(ENVS.get("boulderdash").title)
+        selector.event_generate("<<ComboboxSelected>>")
+        assert focused() is root
+        focused().event_generate("<Down>")
+        assert selector.get() == ENVS.get("boulderdash").title
+
+        # An editable board box keeps focus when clicked; Escape hands the keys back
+        board.event_generate("<Button-1>", x=5, y=5)
+        assert focused() is board
+        board.event_generate("<Escape>")
+        assert focused() is root
+
+        # Clicking elsewhere in the window, such as the image, also returns focus
+        board.focus_set()
+        image = next(w for w in widgets(root) if isinstance(w, ttk.Label) and w.cget("image"))
+        image.event_generate("<Button-1>", x=5, y=5)
+        assert focused() is root
+        root.destroy()
+
+    monkeypatch.setattr(tk.Tk, "mainloop", drive)
+    launch("sokoban")
