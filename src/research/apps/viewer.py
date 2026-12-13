@@ -9,16 +9,28 @@ without any viewer-specific code.
 """
 
 import argparse
+import sys
 from pathlib import Path
 
 from research.envs import ENVS
 
 MIN_IMAGE_SIDE = 480  # Small boards are scaled up to at least this many pixels
 
+TK_MISSING = """\
+The viewer needs Tk, but this Python was built without it:
+    {python}
+Rebuild the environment on uv's own Python, which includes Tk, from the project root:
+    rm -rf .venv && uv sync --managed-python --all-extras
+Or add Tk to the Python you have (Homebrew: brew install python-tk@3.13;
+Debian/Ubuntu: sudo apt install python3-tk)."""
+
 
 def launch(env: str, *, levels: Path | None = None, smoke: bool = False) -> None:
     # Imported here so the rest of the package never needs a display
-    import tkinter as tk
+    try:
+        import tkinter as tk
+    except ModuleNotFoundError as error:
+        raise SystemExit(TK_MISSING.format(python=sys.executable)) from error
     from tkinter import filedialog, ttk
 
     from PIL import Image, ImageTk

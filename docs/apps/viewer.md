@@ -39,8 +39,22 @@ Small boards are scaled up so the image is at least 480 pixels on its shorter si
 
 ## Requirements
 
-The viewer uses Tk, which ships with most Python builds. It needs a display; over SSH, use X
-forwarding (`ssh -X`), which works but is slow to redraw.
+The viewer uses Tk. The Python that uv downloads includes it on macOS, Linux, and Windows, and
+the project tells uv to always use that Python (`python-preference = "only-managed"` under
+`[tool.uv]` in `pyproject.toml`). Some system Pythons leave Tk out, notably Homebrew's; a
+`.venv` built on one of them, for example before that setting was added, fails with
+*"The viewer needs Tk"*. Rebuild it from the project root:
+
+```sh
+rm -rf .venv
+uv sync --managed-python --all-extras
+```
+
+or add Tk to that Python instead (`brew install python-tk@3.13` on Homebrew,
+`sudo apt install python3-tk` on Debian and Ubuntu).
+
+The viewer needs a display; over SSH, use X forwarding (`ssh -X`), which works but is slow to
+redraw.
 
 The window talks only to the environment's headless `Session` (see
 [Add an environment](../extending/environment.md)), so a new environment appears here without

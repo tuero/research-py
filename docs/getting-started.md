@@ -11,6 +11,11 @@ uv sync --all-extras
 `--all-extras` adds the graph-clustering libraries (`igraph`, `leidenalg`) that only the
 SIIRLTS search needs. Plain `uv sync` is enough for everything else.
 
+uv builds `.venv` on its own download of Python, never a system Python, even one of the right
+version (`python-preference = "only-managed"` in `pyproject.toml`). Its builds are the same on
+every platform and include Tk, which the [viewer](apps/viewer.md) needs. The first `uv sync`
+downloads it once.
+
 !!! note "Torch build"
     On Linux and Windows the project installs the CPU-only build of Torch (see
     `[tool.uv.sources]` in `pyproject.toml`). To train on a GPU, point that source at a CUDA
