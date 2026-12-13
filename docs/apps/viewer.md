@@ -1,8 +1,11 @@
 # Environment viewer
 
 ```sh
-research view [--env NAME] [--levels FILE]
+uv run research view [--env NAME] [--levels FILE]
 ```
+
+Run from the project root, where relative paths such as `configs/` and `datasets/` resolve.
+Without `uv run`, activate `.venv` first; see [Running the apps](index.md).
 
 A small window for playing any registered environment by hand. It is the quickest way to check
 an environment's rules and rendering.
@@ -14,8 +17,8 @@ an environment's rules and rendering.
 | `--smoke` | Draw one frame of every environment and exit. Used by the GUI test. |
 
 ```sh
-research view --env sokoban --levels datasets/sokoban/test.txt
-research view --env cart_pole
+uv run research view --env sokoban --levels datasets/sokoban/test.txt
+uv run research view --env cart_pole
 ```
 
 ![Sokoban level drawn with sprites](../assets/sokoban.png){ width="320" }

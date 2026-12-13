@@ -1,8 +1,11 @@
 # Bootstrap training
 
 ```sh
-research bootstrap-train CONFIG [key=value ...] [--overwrite]
+uv run research bootstrap-train CONFIG [key=value ...] [--overwrite]
 ```
+
+Run from the project root, where relative paths such as `configs/` and `datasets/` resolve.
+Without `uv run`, activate `.venv` first; see [Running the apps](index.md).
 
 Trains a model that guides a search algorithm, using the search's own solutions as training
 data. Each round searches the training problems in batches, learns from the solutions found
@@ -10,8 +13,8 @@ after every batch, and then searches the validation problems. The
 [bootstrap loop](../reference/bootstrap.md) page describes the loop and its options.
 
 ```sh
-research bootstrap-train configs/bootstrap/sokoban_levin.yaml
-research bootstrap-train configs/bootstrap/sokoban_phs.yaml seed=1 output_dir=runs/phs-s1
+uv run research bootstrap-train configs/bootstrap/sokoban_levin.yaml
+uv run research bootstrap-train configs/bootstrap/sokoban_phs.yaml seed=1 output_dir=runs/phs-s1
 ```
 
 ## Provided configs

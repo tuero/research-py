@@ -1,15 +1,18 @@
 # RL training
 
 ```sh
-research rl-train CONFIG [key=value ...] [--overwrite]
+uv run research rl-train CONFIG [key=value ...] [--overwrite]
 ```
+
+Run from the project root, where relative paths such as `configs/` and `datasets/` resolve.
+Without `uv run`, activate `.venv` first; see [Running the apps](index.md).
 
 Trains a reinforcement-learning agent. The config names the environment, model, optimizer, and
 algorithm, and each is looked up in its registry.
 
 ```sh
-research rl-train configs/rl/cart_pole_actor_critic.yaml
-research rl-train configs/rl/mountain_car_actor_critic.yaml algorithm.episodes=2000
+uv run research rl-train configs/rl/cart_pole_actor_critic.yaml
+uv run research rl-train configs/rl/mountain_car_actor_critic.yaml algorithm.episodes=2000
 ```
 
 ## Config
@@ -48,7 +51,7 @@ Any registered environment can be used, including the puzzles. For example, Soko
 built-in board with a step limit:
 
 ```sh
-research rl-train configs/rl/cart_pole_actor_critic.yaml \
+uv run research rl-train configs/rl/cart_pole_actor_critic.yaml \
     env.name=sokoban env.max_steps=50 output_dir=runs/sokoban-ac
 ```
 

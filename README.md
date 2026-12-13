@@ -164,8 +164,10 @@ uv run ty check          # type checking
 uv run pre-commit install   # once per clone: run format, lint and ty on every commit
 ```
 
-The same checks run in Claude Code's hook (`.claude/settings.json`) after it edits Python, and
-in CI (`.github/workflows/checks.yml`) on every push and pull request.
+The same checks run in Claude Code's hooks (`.claude/settings.json`): format, lint and ty after
+it edits Python, and all of `tools/check.sh` before it finishes a turn with uncommitted changes.
+`CLAUDE.md` tells it to keep tests and docs up to date with each change. CI
+(`.github/workflows/checks.yml`) runs them on every push and pull request.
 
 The suite covers the environment rules, each search algorithm, the bootstrap loop's ordering,
 budget schedules, stopping and checkpoint cadence (with fake searches), the worker pool on all

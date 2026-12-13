@@ -29,6 +29,7 @@ everywhere: on your machine, in the git hook, in Claude Code's hook, and in CI.
 |---|---|---|
 | Git pre-commit hook | on `git commit` | `ruff format`, `ruff check --fix`, `ty check` |
 | Claude Code hook | after Claude edits a Python file | the same three, reported back to Claude to fix |
+| Claude Code hook | when Claude ends a turn with uncommitted changes | `tools/check.sh`: everything, including tests and the docs build |
 | GitHub Actions (`.github/workflows/checks.yml`) | every push to `master` and every pull request | format check, lint, `ty check`, `pytest` |
 
 The pre-commit hook is installed once per clone:
@@ -41,8 +42,12 @@ uv run pre-commit run --all-files    # run it by hand on everything
 A commit whose files the formatter changed is stopped so the changes can be reviewed and
 staged again. `git commit --no-verify` skips the hook when needed.
 
-The Claude Code hook is in `.claude/settings.json` and runs `.claude/hooks/python-checks.sh`.
-Formatting and safe lint fixes are applied silently; anything left over is shown to Claude.
+The Claude Code hooks are in `.claude/settings.json`. After each edit,
+`.claude/hooks/python-checks.sh` applies formatting and safe lint fixes silently and shows
+anything left over to Claude. When Claude finishes a turn, `.claude/hooks/final-checks.sh`
+runs `tools/check.sh` if the uncommitted changes differ from the last passing run; on failure
+Claude keeps working to fix them. `CLAUDE.md` holds the rest of Claude's instructions,
+including which docs to update with a change.
 
 ### Editor
 

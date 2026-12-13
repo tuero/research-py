@@ -1,15 +1,18 @@
 # Bootstrap testing
 
 ```sh
-research bootstrap-test RUN_DIR [key=value ...] [--name NAME] [--checkpoint FILE] [--overwrite]
+uv run research bootstrap-test RUN_DIR [key=value ...] [--name NAME] [--checkpoint FILE] [--overwrite]
 ```
+
+Run from the project root, where relative paths such as `configs/` and `datasets/` resolve.
+Without `uv run`, activate `.venv` first; see [Running the apps](index.md).
 
 Evaluates a model trained by [`bootstrap-train`](bootstrap-train.md) on held-out problems. It
 needs only the run directory: the model is rebuilt from `checkpoint.pt`, and the environment,
 search algorithm, and test settings come from the run's `config.yaml`.
 
 ```sh
-research bootstrap-test runs/sokoban-levin
+uv run research bootstrap-test runs/sokoban-levin
 ```
 
 | Option | Meaning |
@@ -42,10 +45,10 @@ Only what differs from training needs to be said:
 
 ```sh
 # Another level file, kept apart from the default evaluation
-research bootstrap-test runs/sokoban-levin data.test=path/to/other_levels.txt --name other
+uv run research bootstrap-test runs/sokoban-levin data.test=path/to/other_levels.txt --name other
 
 # The same model with a pure policy (no uniform mixing) and a larger starting budget
-research bootstrap-test runs/sokoban-levin search.policy_mix_epsilon=0 \
+uv run research bootstrap-test runs/sokoban-levin search.policy_mix_epsilon=0 \
     test.initial_budget=4000 --name eps0
 ```
 
