@@ -40,9 +40,13 @@ def conv_head(
     hidden_layers: Sequence[int] = (),
     batch_norm: bool = False,
 ) -> nn.Sequential:
-    """1x1 convolution down to `channels` planes, flatten, then an MLP to `outputs` values."""
+    """1x1 convolution down to `channels` planes, flatten, then an MLP to `outputs` values.
+
+    The planes are deliberately not passed through a ReLU. There are so few of them that all can
+    go negative together, which would leave the output constant and stop every gradient to the body.
+    """
     sizes = (cells * channels, *hidden_layers, outputs)
-    layers: list[nn.Module] = [conv(in_channels, channels, 1, batch_norm), nn.ReLU(), nn.Flatten()]
+    layers: list[nn.Module] = [conv(in_channels, channels, 1, batch_norm), nn.Flatten()]
     for index, (left, right) in enumerate(pairwise(sizes)):
         layers.append(nn.Linear(left, right))
         if index + 2 < len(sizes):  # ReLU between linear layers, none after the last

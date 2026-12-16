@@ -47,7 +47,7 @@ model:
 | `body.channels` | 32 | Width of the residual body |
 | `body.blocks` | 2 | Number of residual blocks |
 | `body.batch_norm` | false | Batch normalisation after each convolution |
-| `policy_head`, `value_head` | | Each head is a 1×1 convolution down to `channels` planes (default 2), then an MLP with `hidden_layers` (default none) |
+| `policy_head`, `value_head` | | Each head is a 1×1 convolution down to `channels` planes (default 2), then an MLP with `hidden_layers` (default none). There is no activation between the two: with so few planes, a ReLU there can go to zero everywhere and stop the network learning |
 
 Because the heads flatten the board, a trained network works only on boards of the size it was
 trained on.

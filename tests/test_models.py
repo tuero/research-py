@@ -31,6 +31,21 @@ def test_conv_net_takes_separate_options_per_head_and_rejects_unknown_heads():
         MODELS.build({"name": "mlp", "heads": ["reward"]}, shape=(2,), num_actions=2)
 
 
+@pytest.mark.parametrize("head", ["policy", "value"])
+def test_conv_net_still_learns_when_every_plane_of_a_head_is_negative(head):
+    """A ReLU on a head's few planes would let it die: constant output, no gradient to the body."""
+    torch.manual_seed(0)
+    model = MODELS.build({"name": "conv_net", "heads": [head]}, shape=(3, 4, 4), num_actions=4)
+    reduction = next(m for m in getattr(model, head).modules() if isinstance(m, torch.nn.Conv2d))
+    with torch.no_grad():
+        reduction.bias.fill_(-100.0)
+    logits, value = model(torch.rand(2, 3, 4, 4))
+    output = logits if head == "policy" else value
+    assert not torch.equal(output[0], output[1])
+    output.square().sum().backward()
+    assert all(p.grad is not None and p.grad.any() for p in model.body.parameters())
+
+
 def test_predictor_returns_probabilities_and_values_as_plain_lists():
     model = MODELS.build({"name": "mlp"}, shape=(3,), num_actions=2)
     probabilities, values = Predictor(model)([np.zeros(3, np.float32), np.ones(3, np.float32)])
