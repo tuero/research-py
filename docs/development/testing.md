@@ -21,7 +21,9 @@ failed** (exit code 0 or 1). If the formatter or lint fixes changed files, it li
 they can be committed before pushing.
 
 All the tools are dev dependencies pinned in `uv.lock`, so `uv sync` installs the same versions
-everywhere: on your machine, in the git hook, in Claude Code's hook, and in CI.
+everywhere: on your machine, in the git hook, in Claude Code's hook, and in CI. The one difference
+is Torch: CI has no GPU, so it installs the much smaller CPU build of the same version
+(`uv sync --all-extras --no-group cuda --group cpu`).
 
 ## When the checks run
 
@@ -79,6 +81,8 @@ must live in an importable module for the `process` backend to find them.
 - **The GUI tests are opt-in.** They are marked `gui` and deselected by default
   (`addopts = "-m 'not gui'"` in `pyproject.toml`), because they need a display and are slow
   over a forwarded one.
+- **GPU tests skip themselves** on a machine without CUDA, so CI does not run them. Run the suite
+  on a GPU machine after changing how workers share the model.
 - **Process-backend tests spawn real processes**, which is why a few tests take a second or
   two each.
 

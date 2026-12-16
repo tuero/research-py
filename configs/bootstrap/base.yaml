@@ -6,7 +6,7 @@
 # 8-block network, and budgets from 4000; scale these up when a GPU is available.
 
 seed: 0
-device: cpu            # Where the model trains (cpu, cuda:0, ...)
+device: cpu            # Where the model trains and guides searches (cpu, cuda:0, ...)
 output_dir: runs/bootstrap
 
 env:
@@ -34,8 +34,8 @@ learner:
 
 # How the searches of one batch are run.
 #   serial   one after another
-#   thread   threads sharing the training model; the choice for GPU inference
-#   process  one process per worker, each reading the weights from shared memory (CPU inference)
+#   thread   threads sharing the training model; they take turns running Python, so rarely faster
+#   process  one process per worker, all sharing one set of weights; the choice for CPU and GPU
 workers:
   count: 8
   backend: process
@@ -43,7 +43,7 @@ workers:
 bootstrap:
   max_rounds: 100
   training_batch_size: 32            # Problems searched between model updates
-  initial_budget: 2000               # Node expansions allowed per search
+  initial_budget: 4000               # Node expansions allowed per search
   maximum_budget: 1000000
   budget_multiplier: 2
   budget_policy: adaptive_solved_progress

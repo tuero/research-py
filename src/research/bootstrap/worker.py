@@ -7,7 +7,9 @@ instances, the configured algorithm, and the model that guides it.
 How workers see new weights after each learning step depends on the pool backend:
 
     serial / thread   the worker holds the very model being trained, so there is nothing to do
-    process           the worker holds a CPU copy whose tensors live in shared memory. The main
+    process, on GPU   the worker's model is a handle to the trained model's own GPU memory, so it
+                      sees every update
+    process, on CPU   the worker holds a CPU copy whose tensors live in shared memory. The main
                       process copies fresh weights into it between batches (`sync_weights` in
                       `experiment.py`) and every worker sees them immediately, with no messages
 """

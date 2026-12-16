@@ -9,10 +9,13 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    env:
+      UV_NO_SYNC: 1 # Keep `uv run` from switching back to the default CUDA build of Torch
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv sync --locked --all-extras
+      # The runner has no GPU, so take the CPU build of Torch, which is far smaller
+      - run: uv sync --locked --all-extras --no-group cuda --group cpu
       - run: uv run ruff format --check
       - run: uv run ruff check
       - run: uv run ty check

@@ -17,9 +17,21 @@ every platform and include Tk, which the [viewer](apps/viewer.md) needs. The fir
 downloads it once.
 
 !!! note "Torch build"
-    On Linux and Windows the project installs the CPU-only build of Torch (see
-    `[tool.uv.sources]` in `pyproject.toml`). To train on a GPU, point that source at a CUDA
-    index and set `device: cuda:0` in the config.
+    `uv sync` picks the build for the platform (see `[tool.uv.sources]` in `pyproject.toml`):
+
+    - **Linux and Windows:** the CUDA 13.2 build, a download of several GB on Linux. It needs an
+      NVIDIA driver that supports CUDA 13.2, but no separate CUDA install. Without a GPU it
+      still installs and runs on the CPU.
+    - **macOS:** the standard build, which has no CUDA. It needs Apple silicon and macOS 14 or
+      later.
+
+    Configs train on the CPU unless they say otherwise. To use the GPU, set `device: cuda:0` in
+    the config or on the command line; on a machine without CUDA, override such a config with
+    `device=cpu`. To check that Torch sees the GPU:
+
+    ```sh
+    uv run python -c "import torch; print(torch.cuda.is_available())"
+    ```
 
 ## See what is available
 

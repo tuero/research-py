@@ -121,15 +121,14 @@ of validation, plus any `extra_rounds_after_validation`.
 | Backend | How | Use when |
 |---|---|---|
 | `serial` | one after another | debugging; the reference behaviour |
-| `thread` | threads sharing the training model | inference on a GPU, where the model call dominates |
-| `process` | one spawned process per worker, CPU inference | CPU runs: real parallelism for the Python search code |
+| `thread` | threads sharing the training model | rarely: the Python search code takes turns under the GIL |
+| `process` | one spawned process per worker, sharing one set of weights | training runs, on CPU or GPU: real parallelism for the Python search code |
 
-With `process`, workers read a copy of the model held in **shared memory**; the main process
-copies new weights into it after each learning step, so nothing is sent per job except the
-problem index and budget. All three backends produce identical results for the same seed.
-On this machine, 80 Sokoban searches per round with 8 process workers ran about 4x faster
-end to end than serial. The `thread` backend with a CUDA device follows the same code path
-but has not been run here (this environment has CPU-only Torch).
+Inference runs on the config's `device`. With `process` on a GPU, workers use the trained
+model's own GPU memory; on the CPU they read a copy held in **shared memory**, which the main
+process updates after each learning step. Either way nothing is sent per job except the problem
+index and budget. On the same device, all three backends run the same searches for the same seed.
+See `docs/reference/parallel.md` for measurements and choosing a worker count.
 
 A training run writes `config.yaml` (fully resolved), `split.json`, `checkpoint.pt`,
 `train_result.json`, and `train.log`. `bootstrap-test` needs only that directory: it rebuilds

@@ -22,6 +22,10 @@ dev = [
 ]
 # Documentation site (docs/ + zensical.toml); kept apart so CI can install it without Torch
 docs = ["zensical>=0.1"]
+# Which build of Torch to install on Linux and Windows (see [tool.uv.sources]). `cuda` is on by
+# default; CI swaps it for the much smaller `cpu`
+cuda = ["torch ; sys_platform != 'darwin'"]
+cpu = ["torch ; sys_platform != 'darwin'"]
 
 [build-system]
 requires = ["hatchling>=1.27"]
@@ -34,9 +38,21 @@ packages = ["src/research"]
 # Always build .venv on uv's own Python downloads, never a system Python: they include Tk (for
 # the viewer) on every platform, while e.g. Homebrew's Python leaves it out
 python-preference = "only-managed"
+default-groups = ["dev", "cuda"]
+conflicts = [[{ group = "cuda" }, { group = "cpu" }]]
 
+# CUDA build of Torch on Linux and Windows (it also runs on machines without a GPU). macOS has no
+# CUDA, so there Torch comes from PyPI
 [tool.uv.sources]
-torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+torch = [
+    { index = "pytorch-cu132", marker = "sys_platform != 'darwin'", group = "cuda" },
+    { index = "pytorch-cpu", marker = "sys_platform != 'darwin'", group = "cpu" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

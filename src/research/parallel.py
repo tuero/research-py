@@ -11,10 +11,11 @@ the pool starts, and each job is then just a few small picklable values.
 Backends
     serial    run jobs in the calling thread; the reference behaviour and easiest to debug
     thread    one shared worker called from several threads. Pure-Python work still takes turns
-              under the GIL, so this pays off when jobs spend their time in code that releases
-              it (Torch inference, especially on a GPU) or on a free-threaded Python build
+              under the GIL, so this pays off only when jobs spend nearly all their time in code
+              that releases it, or on a free-threaded Python build
     process   one worker per spawned process: real CPU parallelism. `make_worker`, `args`, jobs,
-              and results must be picklable; Torch tensors in shared memory are passed by handle
+              and results must be picklable; Torch tensors in shared memory or on a GPU are
+              passed by handle, not copied
 
 `StopFlag` is the cooperative-cancellation companion: one flag that the main process sets and
 every worker can poll, whichever backend is in use.

@@ -6,11 +6,14 @@ Each function turns one config section into the thing it describes. The apps in
 
 import copy
 import json
+import logging
+import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from random import Random
 from typing import Any
 
+import torch
 from torch import nn
 
 from research.envs import EnvSpec
@@ -20,6 +23,8 @@ from research.search import SEARCHERS
 
 from .loop import Attempt, EvalResult, Job, TrainResult
 from .worker import SearchWorker
+
+log = logging.getLogger(__name__)
 
 type Instance = tuple[Any, Any]  # (level, initial_state)
 
@@ -126,14 +131,28 @@ def make_search_pool(
     by their index), so a process pool does not copy a whole dataset into every worker when a
     run uses a small part of it.
 
-    Returns the pool and a `sync_weights` function to call after every model update. With the
-    process backend the workers read a CPU replica of the model held in shared memory, and
-    `sync_weights` copies the trained weights into it. Search and learning never overlap, so the
-    copy is race-free. Other backends search with the trained model itself and need no syncing.
+    Returns the pool and a `sync_weights` function to call after every model update. Search and
+    learning never overlap, so updating the weights between batches is race-free. What the
+    workers read depends on the backend and on where the model lives:
+
+        serial / thread        the trained model itself
+        process, model on GPU  the trained model itself: Torch passes the workers handles to its
+                               GPU memory, so `sync_weights` only waits for the update to finish
+        process, otherwise     a CPU replica in shared memory, which `sync_weights` copies the
+                               trained weights into. Windows cannot share GPU memory between
+                               processes, so there a GPU model is searched with this way too
     """
     workers = {"count": 1, "backend": "serial", **cfg.get("workers", {})}
     selected = {index: instances[index] for index in indices}
-    if workers["backend"] == "process":
+    device = next(model.parameters()).device
+    if workers["backend"] == "process" and device.type == "cuda" and sys.platform != "win32":
+        arguments = (cfg["env"], cfg["search"], selected, model, str(device), stop, 1)
+
+        def sync_weights() -> None:
+            torch.cuda.synchronize(device)  # Workers are separate GPU clients: finish writing first
+
+    elif workers["backend"] == "process":
+        device = torch.device("cpu")
         replica = copy.deepcopy(model).to("cpu").share_memory()
         arguments = (cfg["env"], cfg["search"], selected, replica, "cpu", stop, 1)
 
@@ -141,11 +160,15 @@ def make_search_pool(
             replica.load_state_dict(model.state_dict())  # In-place copy into shared memory
 
     else:
-        arguments = (cfg["env"], cfg["search"], selected, model, cfg["device"], stop, None)
+        arguments = (cfg["env"], cfg["search"], selected, model, str(device), stop, None)
 
         def sync_weights() -> None:
             pass
 
+    log.info(
+        "Searching with %d %s worker(s), model inference on %s",
+        workers["count"], workers["backend"], device,
+    )  # fmt: skip
     pool = WorkerPool(SearchWorker, arguments, workers=workers["count"], backend=workers["backend"])
     return pool, sync_weights
 

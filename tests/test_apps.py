@@ -1,6 +1,7 @@
 """End-to-end runs of the config-driven apps on the built-in example boards."""
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -125,6 +126,32 @@ def test_process_workers_search_with_the_weights_last_synced(tmp_path):
         assert solution_log_probability() > -0.01
         sync_weights()
         assert solution_log_probability() < -10
+
+
+@pytest.mark.skipif(
+    not torch.cuda.is_available() or sys.platform == "win32",
+    reason="needs CUDA memory shared between processes",
+)
+def test_process_workers_search_with_the_trained_model_itself_on_a_gpu(tmp_path):
+    """With a GPU model there is no replica: an in-place update alone reaches the workers."""
+    cfg = to_dict(smoke_config(tmp_path, "workers.backend=process")) | {"search": {"name": "levin"}}
+    spec = ENVS.get("sokoban")
+    instances = experiment.load_instances(spec, None)
+    shape = experiment.observation_shape(spec, "one_hot", instances, [0])
+    model = MODELS.build(experiment.model_spec(cfg["model"], shape, spec.num_actions)).to("cuda:0")
+    pool, sync_weights = experiment.make_search_pool(cfg, instances, [0], model, StopFlag())
+    with pool:
+        # The example board is solved by UP (action 0), so favour it and then DOWN
+        for action, solution_is_likely in ((0, True), (2, False)):
+            with torch.no_grad():
+                for parameter in model.policy.parameters():
+                    parameter.zero_()
+                list(model.policy.parameters())[-1][action] = 20.0
+            sync_weights()
+            result = pool.map([Job(0, 10)])[0].report.result
+            assert result is not None and result.log_path_probability is not None
+            assert (result.log_path_probability > -0.01) == solution_is_likely
+    assert next(model.parameters()).device.type == "cuda"
 
 
 def test_a_stop_request_cancels_searches_in_worker_processes(tmp_path):

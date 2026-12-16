@@ -60,7 +60,7 @@ Every run saves its fully resolved config as `config.yaml` in the run directory.
 
 ```yaml
 seed: 0
-device: cpu            # Where the model trains (cpu, cuda:0, ...)
+device: cpu            # Where the model trains and guides searches (cpu, cuda:0, ...)
 output_dir: runs/bootstrap
 
 env:
@@ -93,7 +93,7 @@ workers:
 bootstrap:
   max_rounds: 100
   training_batch_size: 32            # Problems searched between model updates
-  initial_budget: 2000               # Node expansions allowed per search
+  initial_budget: 4000               # Node expansions allowed per search
   maximum_budget: 1000000
   budget_multiplier: 2
   budget_policy: adaptive_solved_progress

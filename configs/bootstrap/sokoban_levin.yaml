@@ -1,16 +1,24 @@
 # Levin tree search on Sokoban, guided by a learned policy.
 base: base.yaml
 output_dir: runs/sokoban-levin
+device: cuda:0            # Where the model trains and guides searches (cpu, cuda:0, ...)
+
+data:
+  train: datasets/sokoban/train.txt   # One problem per line; null = the built-in example board
+  test: datasets/sokoban/test.txt
+  num_train: 49000
+  num_validate: 1000
+  split_file: null     # Reuse the split.json of an earlier run instead of sampling
 
 search:
   name: levin
   evaluation_batch_size: 32
   policy_mix_epsilon: 0.01
-  pruning_policy: lazy
+  pruning_policy: eager
   goal_check: generated
 
 model:
   name: conv_net
   heads: [policy]
-  body: {channels: 32, blocks: 4, batch_norm: false}
+  body: {channels: 128, blocks: 8, batch_norm: false}
   policy_head: {channels: 2, hidden_layers: []}
