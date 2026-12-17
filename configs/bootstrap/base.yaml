@@ -9,6 +9,11 @@ seed: 0
 device: cpu            # Where the model trains and guides searches (cpu, cuda:0, ...)
 output_dir: runs/bootstrap
 
+# The least severe messages shown: debug, info, warning, or error. `debug` adds a line per search
+logging:
+  console: info
+  file: info           # The .log file in the run directory
+
 env:
   name: sokoban        # `research list` shows the registered environments
   encoder: one_hot     # Observation encoder registered by the environment

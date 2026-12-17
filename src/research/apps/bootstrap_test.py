@@ -20,9 +20,10 @@ from omegaconf import DictConfig
 from research.bootstrap import EvalOptions, evaluate, experiment
 from research.config import load_config, to_dict
 from research.envs import ENVS
+from research.logs import setup_logging
 from research.models import load_checkpoint
 from research.parallel import StopFlag
-from research.runs import seed_everything, setup_logging, write_json
+from research.runs import seed_everything, write_json
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ def run(
     result_path = run_dir / f"{stem}_result.json"
     if result_path.exists() and not overwrite:
         raise FileExistsError(f"{result_path} exists; pass --overwrite or choose another --name")
-    setup_logging(run_dir / f"{stem}.log")
+    setup_logging(run_dir / f"{stem}.log", **cfg.get("logging", {}))
     seed_everything(cfg["seed"])
     if cfg.get("torch_threads"):
         torch.set_num_threads(cfg["torch_threads"])

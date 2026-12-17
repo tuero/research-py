@@ -79,6 +79,30 @@ def test_train_then_test_from_the_run_directory(tmp_path, env, algorithm):
     assert (run_dir / "test-again_result.json").exists()
 
 
+@pytest.mark.parametrize("backend", ["serial", "process"])
+def test_debug_logging_has_one_line_per_search(tmp_path, backend):
+    overrides = [f"workers.backend={backend}", "logging.file=debug"]
+    summary = bootstrap_train.run(smoke_config(tmp_path, *overrides))
+    run_dir = tmp_path / "run"
+    attempts = [
+        a for r in summary["rounds"] for p in ("training", "validation") for a in r[p]["attempts"]
+    ]
+    lines = [x for x in (run_dir / "train.log").read_text().splitlines() if " problem " in x]
+    assert len(lines) == len(attempts)
+    for a in attempts:
+        expected = (
+            f"problem {a['instance_index']}: solved, cost {a['solution_cost']:g}, "
+            f"expanded {a['expanded']}, generated {a['generated']}, budget {a['expansion_budget']}, "
+        )
+        assert any(expected in line for line in lines)
+
+    # Run directories from before the `logging` section existed can still be tested
+    config = load_config(run_dir / "config.yaml")
+    del config["logging"]
+    bootstrap_test.run(config, run_dir)
+    assert " problem " not in (run_dir / "test.log").read_text()
+
+
 @pytest.mark.parametrize("backend", ["thread", "process"])
 def test_parallel_backends_give_the_same_training_result_as_serial(tmp_path, backend):
     def train(name, backend):

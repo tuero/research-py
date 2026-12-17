@@ -22,6 +22,10 @@ seed: 42
 device: cpu
 output_dir: runs/cart-pole-actor-critic
 
+logging:               # Least severe level shown: debug, info, warning, or error
+  console: info
+  file: info
+
 env:
   name: cart_pole      # Remaining keys are passed to the environment's make_env
   max_steps: 500
@@ -66,6 +70,6 @@ The environment options each `make_env` accepts are listed under
 | `config.yaml` | the fully resolved config |
 | `metrics.json` | one row per episode (for actor-critic: reward, steps, terminated, truncated, loss) |
 | `checkpoint.pt` | model weights plus the spec needed to rebuild the model |
-| `train.log` | the console log |
+| `train.log` | the log, at the level set by `logging.file` |
 
 Ctrl-C stops after the current episode and still writes all four files.

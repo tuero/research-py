@@ -169,7 +169,13 @@ def make_search_pool(
         "Searching with %d %s worker(s), model inference on %s",
         workers["count"], workers["backend"], device,
     )  # fmt: skip
-    pool = WorkerPool(SearchWorker, arguments, workers=workers["count"], backend=workers["backend"])
+    pool = WorkerPool(
+        SearchWorker,
+        arguments,
+        workers=workers["count"],
+        backend=workers["backend"],
+        name="search",
+    )
     return pool, sync_weights
 
 

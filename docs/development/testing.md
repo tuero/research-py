@@ -64,6 +64,7 @@ project uses 100, so the two would keep rewriting each other's lines.
 |---|---|
 | `test_registry_config.py` | Registry lookups and errors; config inheritance, overrides, interpolation |
 | `test_parallel.py` | `WorkerPool` on all three backends, shared-memory weight updates, cancellation |
+| `test_logs.py` | Console and file levels, and records relayed from child processes |
 | `test_search.py` | Each search algorithm on small handwritten graphs: solutions, counts, limits, cancellation |
 | `test_envs.py` | Environment rules, record parsing, encoders, RL episodes |
 | `test_viz.py` | Sprite drawing, the headless viewer session, and (with `-m gui`) the viewer window: keyboard focus and jumping to a level |

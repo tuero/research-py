@@ -3,6 +3,10 @@ seed: 42
 device: cpu
 output_dir: runs/cart-pole-actor-critic
 
+logging:               # Least severe level shown: debug, info, warning, or error
+  console: info
+  file: info
+
 env:
   name: cart_pole      # Remaining keys are passed to the environment's make_env
   max_steps: 500

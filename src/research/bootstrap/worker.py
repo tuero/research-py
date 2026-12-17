@@ -14,6 +14,7 @@ How workers see new weights after each learning step depends on the pool backend
                       `experiment.py`) and every worker sees them immediately, with no messages
 """
 
+import logging
 from collections.abc import Mapping, Sequence
 from functools import partial
 from time import monotonic
@@ -29,6 +30,8 @@ from research.search import SEARCHERS, Control
 from research.search.guidance import EncodedGuidance
 
 from .loop import Attempt, Job
+
+log = logging.getLogger(__name__)
 
 
 class SearchWorker:
@@ -86,4 +89,11 @@ class SearchWorker:
         report = self.searcher.run(
             *arguments, max_expansions=job.budget, control=control, **self.search_options
         )
-        return Attempt(job.index, job.budget, report, monotonic() - started)
+        attempt = Attempt(job.index, job.budget, report, monotonic() - started)
+        cost = "" if report.result is None else f"cost {report.result.solution_cost:g}, "
+        log.debug(
+            "  problem %d: %s, %sexpanded %d, generated %d, budget %d, %.2fs",
+            job.index, report.termination, cost, report.expanded, report.generated,
+            job.budget, attempt.seconds,
+        )  # fmt: skip
+        return attempt

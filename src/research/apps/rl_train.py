@@ -15,10 +15,11 @@ from omegaconf import DictConfig
 
 from research.config import load_config, save_config, to_dict
 from research.envs import ENVS
+from research.logs import setup_logging
 from research.models import MODELS, OPTIMIZERS, save_checkpoint
 from research.parallel import StopFlag
 from research.rl import ALGORITHMS
-from research.runs import prepare_run_dir, seed_everything, setup_logging, write_json
+from research.runs import prepare_run_dir, seed_everything, write_json
 
 log = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ log = logging.getLogger(__name__)
 def run(config: DictConfig, *, overwrite: bool = False) -> list[dict]:
     cfg = to_dict(config)
     output = prepare_run_dir(cfg["output_dir"], overwrite=overwrite)
-    setup_logging(output / "train.log")
+    setup_logging(output / "train.log", **cfg.get("logging", {}))
     save_config(config, output / "config.yaml")
     seed_everything(cfg["seed"])
 

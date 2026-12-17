@@ -225,9 +225,11 @@ def train(
         ):
             break
 
+        # Starts every line logged below, so any one of them shows how far the run has got
+        where = f"Round {round_index + 1}/{options.max_rounds}"
         log.info(
-            "Round %d/%d: budget %d, %d/%d training problems solved so far",
-            round_index + 1, options.max_rounds, budget, len(solved_ever), len(training),
+            "%s: budget %d, %d/%d training problems solved so far",
+            where, budget, len(solved_ever), len(training),
         )  # fmt: skip
         order = list(training)
         if options.shuffle_training:
@@ -258,12 +260,17 @@ def train(
 
             learning = learn(attempts)
             current.learning.append(learning)
+            update = (
+                f"{learning.optimizer_steps} optimizer steps, loss {learning.mean_loss:.4f}"
+                if learning.optimizer_steps
+                else "no model update"
+            )
+            log.info(
+                "%s training, batch %d/%d: solved %d/%d, %s",
+                where, start // size + 1, -(-len(order) // size), len(_solved(attempts)),
+                len(attempts), update,
+            )  # fmt: skip
             if learning.optimizer_steps:
-                log.info(
-                    "  batch %d/%d: solved %d/%d, %d optimizer steps, loss %.4f",
-                    start // size + 1, -(-len(order) // size), len(_solved(attempts)),
-                    len(attempts), learning.optimizer_steps, learning.mean_loss,
-                )  # fmt: skip
                 # Checkpoint each time the running step count crosses a multiple of the interval
                 interval = options.checkpoint_interval
                 before, optimizer_steps = (
@@ -277,12 +284,17 @@ def train(
 
         # --- Validation: same budget, updated model, no learning --------------------------
         if validation:
+            log.info("%s validation: searching %d problems", where, len(validation))
             current.validation = search([Job(i, budget, clock.time_left()) for i in validation])
             if clock.halted():
                 result.stopped = True
                 break
-            ratio = len(_solved(current.validation)) / len(validation)
-            log.info("  validation: solved %.1f%%", 100 * ratio)
+            validation_solved = len(_solved(current.validation))
+            ratio = validation_solved / len(validation)
+            log.info(
+                "%s validation: solved %d/%d (%.1f%%)",
+                where, validation_solved, len(validation), 100 * ratio,
+            )  # fmt: skip
             if validation_met_round is None and ratio >= options.validation_solved_ratio:
                 validation_met_round = round_index
 

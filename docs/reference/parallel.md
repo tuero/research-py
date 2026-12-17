@@ -101,6 +101,13 @@ whichever backend is in use. Under `on_interrupt()`, the first Ctrl-C sets the f
 searches return as cancelled and the run winds down normally; a second Ctrl-C aborts. Worker
 processes ignore Ctrl-C themselves and only ever stop through the flag.
 
+## Logging
+
+Workers log like any other code. Worker processes send their records to the main process, which
+is the only one that writes, so lines never mix. Each line shows its source, such as `[main]` or
+`[search-3]`. Lines from different processes can appear slightly out of order; the timestamp is
+from when the message was logged.
+
 ## Using the pool directly
 
 `WorkerPool` is general: it is not tied to search or to the bootstrap loop.

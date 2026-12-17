@@ -50,7 +50,8 @@ src/research/
   registry.py            Registry: name -> component, used by every "by name" lookup
   config.py              YAML loading: `base:` inheritance and key=value overrides
   parallel.py            WorkerPool (serial / thread / process) and StopFlag
-  runs.py                run directories, logging, seeding, JSON
+  logs.py                console and file logging, from any process
+  runs.py                run directories, seeding, JSON
   cli.py                 the `research` command; dispatches to apps/
   envs/                  one package per environment
     <name>/game.py         rules only: states, transitions, parsing (pure Python)

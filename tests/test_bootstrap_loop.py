@@ -175,3 +175,18 @@ def test_evaluate_retries_only_unsolved_problems_with_a_growing_budget():
     # Once everything is solved no further rounds run
     fake = Fake({0: 1})
     assert len(evaluate([0], fake.search, opts).rounds) == 1
+
+
+@pytest.mark.parametrize("steps,update", [(3, "3 optimizer steps, loss 0.5000"), (0, "no model")])
+def test_every_log_line_says_which_round_and_phase_it_belongs_to(caplog, steps, update):
+    caplog.set_level("INFO", logger="research")
+    fake = Fake({0: 1, 1: 1, 2: 1, 3: 99}, steps_per_learn=steps)
+    train([0, 1], [2, 3], fake.search, fake.learn, options(), rng=Random(0))
+
+    for number in (1, 2):
+        lines = [m for m in caplog.messages if m.startswith(f"Round {number}/2")]
+        assert len(lines) == 5  # The round's start, two batches, validation's start and end
+        assert lines[2].startswith(f"Round {number}/2 training, batch 2/2: solved 1/1, {update}")
+        assert lines[3] == f"Round {number}/2 validation: searching 2 problems"
+        assert lines[4] == f"Round {number}/2 validation: solved 1/2 (50.0%)"
+    assert len(caplog.messages) == 10

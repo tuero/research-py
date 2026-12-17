@@ -39,6 +39,9 @@ test:
 
 Searches run in parallel exactly as in training, using the config's `workers` section.
 
+Add `logging.console=debug` to see [each search](bootstrap-train.md#seeing-each-search) as it
+finishes, or `logging.file=debug` to keep those lines in the log file.
+
 ## Varying things at test time
 
 Only what differs from training needs to be said:
