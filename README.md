@@ -165,7 +165,7 @@ uv run pre-commit install   # once per clone: run format, lint and ty on every c
 ```
 
 The same checks run in Claude Code's hooks (`.claude/settings.json`): format, lint and ty after
-it edits Python, and all of `tools/check.sh` before it finishes a turn with uncommitted changes.
+it edits Python, and before it finishes a turn, the tests and docs build if the changes affect them.
 `CLAUDE.md` tells it to keep tests and docs up to date with each change. CI
 (`.github/workflows/checks.yml`) runs them on every push and pull request.
 

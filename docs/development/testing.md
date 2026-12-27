@@ -14,6 +14,8 @@ tools/check.sh            # format and fix, then run every check
 tools/check.sh --no-fix   # check only, changing nothing: exactly what CI runs
 ```
 
+Add `--no-tests` or `--no-docs` to leave out the tests or the docs build.
+
 It runs formatting, lint, `ty`, the tests, and a strict docs build, carrying on past failures so
 one run shows every problem. Each step prints `passed` or `FAILED` as it finishes; the output
 of any failed step follows, and the last line is either **All checks passed** or **Checks
@@ -31,7 +33,7 @@ is Torch: CI has no GPU, so it installs the much smaller CPU build of the same v
 |---|---|---|
 | Git pre-commit hook | on `git commit` | `ruff format`, `ruff check --fix`, `ty check` |
 | Claude Code hook | after Claude edits a Python file | the same three, reported back to Claude to fix |
-| Claude Code hook | when Claude ends a turn with uncommitted changes | `tools/check.sh`: everything, including tests and the docs build |
+| Claude Code hook | when Claude ends a turn with uncommitted changes | format, lint and `ty`; the tests and the docs build only if the change affects them |
 | GitHub Actions (`.github/workflows/checks.yml`) | every push to `master` and every pull request | format check, lint, `ty check`, `pytest` |
 
 The pre-commit hook is installed once per clone:
@@ -47,8 +49,16 @@ staged again. `git commit --no-verify` skips the hook when needed.
 The Claude Code hooks are in `.claude/settings.json`. After each edit,
 `.claude/hooks/python-checks.sh` applies formatting and safe lint fixes silently and shows
 anything left over to Claude. When Claude finishes a turn, `.claude/hooks/final-checks.sh`
-runs `tools/check.sh` if the uncommitted changes differ from the last passing run; on failure
-Claude keeps working to fix them. `CLAUDE.md` holds the rest of Claude's instructions,
+runs `tools/check.sh` if the uncommitted changes differ from the last passing run, leaving out
+the steps the change cannot affect; on failure Claude keeps working to fix them.
+`tools/changed_checks.py` decides what a change affects:
+
+- **Tests** run after any change except to Markdown, `docs/`, `zensical.toml`, and the Claude,
+  GitHub and Git settings. Comments and formatting in Python files don't count; docstrings do.
+- **The docs build** runs after a change to `docs/`, `zensical.toml`, `pyproject.toml` or
+  `uv.lock`.
+
+`CLAUDE.md` holds the rest of Claude's instructions,
 including which docs to update with a change.
 
 ### Editor
@@ -70,6 +80,7 @@ project uses 100, so the two would keep rewriting each other's lines.
 | `test_viz.py` | Sprite drawing, the headless viewer session, and (with `-m gui`) the viewer window: keyboard focus and jumping to a level |
 | `test_bootstrap_loop.py` | The loop's ordering, budget schedules, stopping, and checkpoint cadence, driven by fake searches |
 | `test_models.py` | The model contract, checkpoints, the minibatch loop |
+| `test_changed_checks.py` | Which changes make Claude Code's hook run the tests and the docs build |
 | `test_apps.py` | End-to-end train and test runs of every search algorithm on both puzzle environments, and RL training |
 
 `tests/conftest.py` holds shared fixtures and `tests/workers.py` holds worker functions, which

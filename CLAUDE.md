@@ -7,12 +7,14 @@ Read `README.md` for the layout and `docs/development/testing.md` for the checks
 1. **Tests.** Add or update tests in `tests/` for any change in behaviour, following the
    conventions in `docs/development/testing.md` (test through the public pieces: tiny graphs,
    fake searches; no datasets or trained models). While working, run the relevant file:
-   `uv run pytest tests/test_search.py -k levin`.
-2. **Checks.** Before finishing, run `tools/check.sh`: format, lint, `ty`, the full test suite,
-   and a strict docs build. All must pass. Hooks enforce this: Python files are formatted,
-   linted and type-checked after each edit (`.claude/hooks/python-checks.sh`), and the full
-   suite runs when a turn ends with uncommitted changes (`.claude/hooks/final-checks.sh`).
-   If a failure cannot be fixed, say so plainly rather than working around the check.
+   `uv run pytest tests/test_search.py -k levin`. Edits to comments or formatting need no
+   test run.
+2. **Checks.** Don't run `tools/check.sh` at the end of a turn: hooks run what the change needs.
+   Python files are formatted, linted and type-checked after each edit
+   (`.claude/hooks/python-checks.sh`), and when a turn ends, the tests and the docs build run if
+   something they depend on changed (`.claude/hooks/final-checks.sh`). Run `tools/check.sh`,
+   which runs everything, before pushing. If a failure cannot be fixed, say so
+   plainly rather than working around the check.
 3. **Docs.** Update the documentation in the same change as the code it describes:
    - `docs/reference/*.md` when a registered component, config key, default, or CLI option is
      added, renamed, removed, or changes meaning.

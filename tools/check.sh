@@ -3,14 +3,25 @@
 #
 #   tools/check.sh            format and fix first, then check everything
 #   tools/check.sh --no-fix   check only, changing nothing (exactly what CI does)
+#   tools/check.sh --no-tests --no-docs   leave out the tests, the docs build, or both
 #
 # Every step runs even if an earlier one fails, so one run shows all the problems.
 # Exits 0 only when everything passed.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
-fix=1
-[[ "${1:-}" == "--no-fix" ]] && fix=0
+fix=1 tests=1 docs=1
+for arg in "$@"; do
+    case "$arg" in
+        --no-fix) fix=0 ;;
+        --no-tests) tests=0 ;;
+        --no-docs) docs=0 ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            exit 2
+            ;;
+    esac
+done
 
 if [[ -t 1 ]]; then
     interactive=1
@@ -85,9 +96,11 @@ else
     step "lint" uv run --frozen ruff check
 fi
 step "types" uv run --frozen ty check
-step "tests" run_tests
-step "docs" uv run --frozen --only-group docs zensical build --clean --strict
-rm -rf site
+((tests)) && step "tests" run_tests
+if ((docs)); then
+    step "docs" uv run --frozen --only-group docs zensical build --clean --strict
+    rm -rf site
+fi
 
 # Show the output of anything that failed
 failed=0
